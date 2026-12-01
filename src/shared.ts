@@ -28,15 +28,30 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	});
 }
 
+const NAMED_ENTITIES: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'", nbsp: " " };
+
+function decodeEntities(text: string): string {
+	return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+		if (name[0] === "#") {
+			const code = name[1] === "x" || name[1] === "X" ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+			return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+		}
+		return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+	});
+}
+
+/**
+ * Text content of an XML/HTML fragment. Markup is removed before entities are decoded, in one
+ * pass, so escaped text such as "ages &lt; 18 and scores &gt; 8" is never mistaken for a tag and
+ * "&amp;lt;" stays "&lt;". CDATA content is literal text.
+ */
 export function htmlDecode(text: string): string {
 	return text
-		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&amp;/g, "&")
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'")
-		.replace(/<[^>]+>/g, " ")
+		.split(/(<!\[CDATA\[[\s\S]*?\]\]>)/g)
+		.map((part) => part.startsWith("<![CDATA[")
+			? part.slice(9, -3)
+			: decodeEntities(part.replace(/<[^>]+>/g, " ")))
+		.join("")
 		.replace(/\s+/g, " ")
 		.trim();
 }
@@ -86,6 +101,13 @@ export function pickOne(regex: RegExp, text: string): string | undefined {
 	return match?.[1] ? xmlDecode(match[1]) : undefined;
 }
 
+/** Error text must not carry credentials. */
+function redactUrl(url: URL): string {
+	const copy = new URL(url);
+	if (copy.searchParams.has("api_key")) copy.searchParams.set("api_key", "REDACTED");
+	return copy.toString();
+}
+
 export async function fetchText(url: string, signal?: AbortSignal, headers?: Record<string, string>): Promise<string> {
 	const parsed = new URL(url);
 	const ncbi = parsed.hostname === "eutils.ncbi.nlm.nih.gov";
@@ -102,7 +124,7 @@ export async function fetchText(url: string, signal?: AbortSignal, headers?: Rec
 		if (ncbi) ncbiRequests.defer(retryDelayMs(response.headers.get("Retry-After")));
 		if (!response.ok) {
 			await response.body?.cancel().catch(() => {});
-			throw new Error(`${response.status} ${response.statusText} for ${url}`);
+			throw new Error(`${response.status} ${response.statusText} for ${redactUrl(parsed)}`);
 		}
 		return await response.text();
 	};
@@ -144,4 +166,15 @@ export function dedupeKeys(paper: PaperRecord): string[] {
 	const title = normalizedTitle(paper.title);
 	if (title && paper.year) keys.push(`title-year:${title}:${paper.year}`);
 	return unique(keys);
+}
+
+/**
+ * text.slice(0, end) that never ends between the two halves of a surrogate pair, so a cut never
+ * leaves a lone surrogate. The result may be one UTF-16 unit shorter than `end`.
+ */
+export function sliceSafe(text: string, end: number): string {
+	if (end <= 0) return "";
+	if (end >= text.length) return text;
+	const last = text.charCodeAt(end - 1);
+	return last >= 0xd800 && last <= 0xdbff ? text.slice(0, end - 1) : text.slice(0, end);
 }

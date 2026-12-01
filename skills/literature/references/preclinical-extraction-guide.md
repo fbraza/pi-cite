@@ -1,215 +1,108 @@
 # Experiment Extraction Guide
 
 **Workflow:** literature
-**Purpose:** Keyword-based extraction approach, dictionaries, and limitations for classifying in vitro and in vivo experiments from paper abstracts.
+**Purpose:** How the `literature_report` tool classifies in vitro and in vivo experiments from paper titles and abstracts, and the limits of that classification.
 
 ---
 
 ## Overview
 
-The `extract_all_experiments()` function parses paper abstracts to classify each paper into one of three categories:
-- **in_vitro** — only cell-based experiments reported
-- **in_vivo** — only animal model experiments reported
-- **both** — both in vitro and in vivo experiments reported
-- **unclassified** — insufficient information in abstract to classify
+With `mode: "preclinical"` and no `experiments` supplied, `literature_report` extracts one experiment record per paper and classifies it as:
+- **in_vitro**: only cell-based experiments reported
+- **in_vivo**: only animal model experiments reported
+- **both**: both in vitro and in vivo experiments reported
+- **unclassified**: insufficient information to classify
 
-Extraction is keyword-based (not AI-based), operating on the abstract text. It is fast and reproducible but has known limitations (see below).
-
----
-
-## Extraction Dictionaries
-
-### In Vitro Keywords
-
-These terms in the abstract signal cell-based experiments:
-
-```python
-IN_VITRO_KEYWORDS = [
-    # Cell lines
-    "cell line", "cell lines", "cancer cells", "tumor cells",
-    "HeLa", "MCF-7", "A549", "HCT116", "PC-3", "LNCaP", "MDA-MB",
-    "U87", "U251", "Jurkat", "THP-1", "RAW264", "HEK293",
-
-    # Assay types
-    "in vitro", "cell viability", "cell proliferation", "MTT assay",
-    "CCK-8", "colony formation", "clonogenic", "wound healing",
-    "scratch assay", "transwell", "invasion assay", "migration assay",
-    "flow cytometry", "apoptosis", "cell cycle", "western blot",
-    "immunofluorescence", "ELISA", "qPCR", "RNA-seq", "ChIP",
-
-    # Culture conditions
-    "cultured", "culture", "monolayer", "3D culture", "organoid",
-    "spheroid", "primary cells", "iPSC", "stem cells"
-]
-```
-
-### In Vivo Keywords
-
-These terms signal animal model experiments:
-
-```python
-IN_VIVO_KEYWORDS = [
-    # Animal models
-    "in vivo", "mouse model", "murine", "mice", "rat model",
-    "xenograft", "syngeneic", "PDX", "patient-derived xenograft",
-    "transgenic", "knockout mouse", "knock-in", "GEM", "GEMM",
-    "orthotopic", "subcutaneous tumor", "allograft",
-
-    # Animal procedures
-    "tumor volume", "tumor growth", "body weight", "survival",
-    "tumor regression", "metastasis model", "lung metastasis",
-    "liver metastasis", "intracranial", "intraperitoneal injection",
-    "intravenous injection", "oral gavage", "dosing",
-
-    # Animal species
-    "C57BL/6", "BALB/c", "nude mice", "SCID", "NOD-SCID",
-    "NSG", "athymic", "immunodeficient", "Sprague-Dawley",
-    "Wistar rat", "zebrafish"
-]
-```
+Extraction is keyword-based (no model calls) and reads the title plus abstract. It is fast and reproducible, and has known limitations (see below). The records are written to `experiment_extraction.csv` and to `experiments` in `analysis_object.json`; the tool returns per-type counts in `extraction`.
 
 ---
 
-## Extraction Logic
+## Matching rules
 
-```python
-def classify_paper(abstract: str) -> dict:
-    """
-    Classify a paper abstract into experiment categories.
-    Returns dict with: experiment_type, in_vitro_signals, in_vivo_signals,
-                       cell_lines, animal_models, assays, endpoints, findings
-    """
-    abstract_lower = abstract.lower()
+- Keywords match as whole words: a keyword must not be part of a longer word. Letters and digits of any script count as word characters, so "βHeLa" does not contain "HeLa".
+- Matching ignores case, except for cell line names, which match exactly as written (so `CHO` does not match "cho").
+- A paper is in vitro when it matches an in vitro indicator or names a known cell line, and in vivo when it matches an in vivo indicator.
 
-    # Count keyword matches
-    in_vitro_hits = [kw for kw in IN_VITRO_KEYWORDS if kw.lower() in abstract_lower]
-    in_vivo_hits = [kw for kw in IN_VIVO_KEYWORDS if kw.lower() in abstract_lower]
+## Dictionaries
 
-    # Classify
-    has_vitro = len(in_vitro_hits) >= 1
-    has_vivo = len(in_vivo_hits) >= 1
+### In vitro indicators
 
-    if has_vitro and has_vivo:
-        experiment_type = "both"
-    elif has_vitro:
-        experiment_type = "in_vitro"
-    elif has_vivo:
-        experiment_type = "in_vivo"
-    else:
-        experiment_type = "unclassified"
+`cell line(s)`, `cell culture`, `in vitro`, `cultured cells`, `transfect`, `transduct`, `knockdown`, `overexpress(ion)`, `siRNA`, `shRNA`, `CRISPR`, `sgRNA`, `co-culture`, `monolayer`, `spheroid`, `organoid`.
 
-    return {
-        "experiment_type": experiment_type,
-        "in_vitro_signals": in_vitro_hits,
-        "in_vivo_signals": in_vivo_hits,
-        "cell_lines": extract_cell_lines(abstract),
-        "animal_models": extract_animal_models(abstract),
-        "assays": extract_assays(abstract),
-        "endpoints": extract_endpoints(abstract),
-        "findings": extract_findings_sentence(abstract)
-    }
-```
+### Cell lines
+
+79 common lines, including MCF-7, MDA-MB-231, T47D, 4T1, HeLa, HEK293(T), A549, H1299, PC9, HCT116, HT29, SW480, U87, U251, PC3, LNCaP, DU145, K562, Jurkat, THP-1, HepG2, Huh7, PANC-1, A375, B16F10, OVCAR3, SKOV3, CHO, NIH3T3, SH-SY5Y, and RAW264.7. Only these names fill the **Model System** column for in vitro work.
+
+### In vivo indicators
+
+`in vivo`, `mouse`, `mice`, `murine`, `rat(s)`, `xenograft`, `allograft`, `PDX`, `patient-derived xenograft`, `orthotopic`, `subcutaneous`, `tumor-bearing`, `nude mice`, `BALB/c`, `C57BL/6`, `SCID`, `NSG`, `NOD`, `transgenic`, `knockout mice`, `knock-in`, `animal model`, `animal experiment`, `preclinical model`.
+
+### Categories
+
+Each category is reported when any of its keywords match.
+
+| Field | Categories |
+|---|---|
+| `assays` | viability, proliferation, apoptosis, migration_invasion, gene_expression, protein_analysis, flow_cytometry, reporter, cell_signaling |
+| `animal_models` | xenograft, pdx, syngeneic, transgenic, metastasis |
+| `endpoints` | tumor_growth, survival, biomarker, imaging, histology, pharmacokinetics, toxicity |
+
+For example, `viability` covers MTT, CCK-8, CellTiter, IC50 and dose-response; `tumor_growth` covers tumor volume, tumor weight and TGI.
+
+### Finding sentences
+
+Sentences of at least 8 words that contain a result verb such as *significantly*, *inhibited*, *reduced*, *increased*, *induced*, *showed*, *revealed*, *restored*, or *synergistic*. They are cut to 300 characters.
+- `key_findings`: up to 3 such sentences.
+- `in_vitro_findings` / `in_vivo_findings`: up to 3 that also mention an in vitro / in vivo indicator.
 
 ---
 
-## Structured Field Extraction
+## Output fields
 
-Beyond classification, the script extracts specific structured fields:
+| Field | Description |
+|---|---|
+| `pmid`, `doi`, `title`, `authors`, `publication_date` | Copied from the paper |
+| `experiment_type` | in_vitro / in_vivo / both / unclassified |
+| `cell_lines` | `; `-separated cell lines found |
+| `assays` | `; `-separated assay categories |
+| `in_vitro_findings` | ` \| `-separated finding sentences |
+| `animal_models` | `; `-separated animal model categories |
+| `endpoints` | `; `-separated endpoint categories |
+| `in_vivo_findings` | ` \| `-separated finding sentences |
+| `key_findings` | ` \| `-separated finding sentences |
 
-### Cell Lines
-Extracted using a curated regex pattern matching common cancer cell line names:
-```python
-CELL_LINE_PATTERN = r'\b(MCF-7|MDA-MB-\d+|A549|HCT116|PC-3|LNCaP|HeLa|U87|U251|Jurkat|THP-1|HEK293[T]?|Caco-2|SW480|HT-29|PANC-1|MiaPaCa|BxPC-3|DU145|22Rv1)\b'
-```
-
-### Animal Models
-```python
-ANIMAL_MODEL_PATTERN = r'\b(xenograft|syngeneic|PDX|patient-derived xenograft|transgenic|knockout|GEMM|orthotopic|allograft|C57BL/6|BALB/c|nude mice|NSG|SCID)\b'
-```
-
-### Assay Types
-```python
-ASSAY_PATTERN = r'\b(MTT|CCK-8|colony formation|clonogenic|wound healing|transwell|flow cytometry|western blot|ELISA|qPCR|RNA-seq|ChIP-seq|ATAC-seq|immunofluorescence|IHC|co-immunoprecipitation)\b'
-```
-
-### Endpoints
-```python
-ENDPOINT_PATTERN = r'\b(tumor volume|tumor growth|survival|body weight|metastasis|apoptosis|cell viability|proliferation|migration|invasion|angiogenesis|tumor regression)\b'
-```
-
-### Key Findings Sentence
-The script extracts the last 1-2 sentences of the abstract as a proxy for the main finding:
-```python
-def extract_findings_sentence(abstract: str) -> str:
-    sentences = abstract.split(". ")
-    return ". ".join(sentences[-2:]).strip()
-```
+In the summary table, **Model System** is the cell lines, or the animal model categories when no cell line was found; **Assay/Endpoint** joins assays and endpoints; **Finding Direction** is `key_findings`.
 
 ---
 
-## Output Schema
-
-The `experiment_extraction.csv` file contains one row per paper with these columns:
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `pmid` | str | PubMed ID |
-| `doi` | str | DOI |
-| `title` | str | Paper title |
-| `year` | int | Publication year |
-| `experiment_type` | str | in_vitro / in_vivo / both / unclassified |
-| `cell_lines` | str | Comma-separated cell line names found |
-| `animal_models` | str | Comma-separated animal model terms found |
-| `assays` | str | Comma-separated assay types found |
-| `endpoints` | str | Comma-separated endpoints found |
-| `in_vitro_signal_count` | int | Number of in vitro keyword matches |
-| `in_vivo_signal_count` | int | Number of in vivo keyword matches |
-| `key_findings` | str | Last 1-2 sentences of abstract |
-
----
-
-## Known Limitations
+## Known limitations
 
 ### 1. Abstract-only extraction
-The script only reads abstracts, not full text. Papers that describe experiments only in the methods/results sections (not the abstract) will be misclassified as "unclassified".
-
-**Mitigation:** No full-text enrichment step is currently available; papers whose experiments appear only in the methods/results sections may be misclassified as "unclassified".
+Only the title and abstract are read, not Europe PMC excerpts. Papers that describe experiments only in their methods or results are classified as "unclassified".
 
 ### 2. Keyword sensitivity
-- **False positives:** A paper mentioning "mouse model" in the introduction (not as an experiment performed) may be classified as in_vivo.
-- **False negatives:** Novel cell lines or animal models not in the dictionary will be missed.
+- **False positives:** a paper mentioning "mouse model" as background, not as an experiment performed, is classified as in vivo.
+- **False negatives:** cell lines or animal models missing from the dictionaries are not found.
 
 ### 3. No quantitative extraction
-The script does not extract dosing, IC50 values, tumor volumes, or statistical significance — only qualitative classification.
+Doses, IC50 values, tumor volumes, and statistical significance are not extracted, only qualitative classification.
 
 ### 4. Language dependency
-Only English-language abstracts are supported. Non-English papers will be classified as "unclassified".
+Only English abstracts are supported. Other languages are classified as "unclassified".
 
 ### 5. High "unclassified" rate for some targets
-For niche targets or highly mechanistic papers (e.g., structural biology, computational studies), most papers may be classified as "unclassified". This is expected behavior — not a bug.
+For niche targets or highly mechanistic papers (structural biology, computational studies), most papers may be unclassified. This is expected behavior, not a bug.
 
 ---
 
-## Improving Extraction for Your Target
+## Correcting extraction
 
-If you find too many "unclassified" papers, you can extend the keyword dictionaries:
-
-```python
-# Add target-specific cell lines
-CUSTOM_CELL_LINES = ["your_cell_line_1", "your_cell_line_2"]
-IN_VITRO_KEYWORDS.extend(CUSTOM_CELL_LINES)
-
-# Add target-specific animal models
-CUSTOM_ANIMAL_MODELS = ["your_model_1", "your_model_2"]
-IN_VIVO_KEYWORDS.extend(CUSTOM_ANIMAL_MODELS)
-```
-
-Edit `scripts/extract_experiments.py` directly and re-run Step 2.
+The dictionaries are fixed in the extension. When extraction misses or mislabels a paper, curate the records yourself: start from `experiments` in `analysis_object.json`, correct the fields from the abstract or Europe PMC excerpts, and call `literature_report` again with `mode: "preclinical"` and your `experiments`. Curated records are matched to papers by PMID, then DOI (a string PMID matches only a string PMID), so give each one the paper's identifier; papers without either get no experiment columns. Your records are written to `experiment_extraction.csv` like extracted ones, and the response carries their per-type counts. Note curated rows in `search_log.md`.
 
 ---
 
 ## References
 
-- Keyword extraction approach inspired by: Lever J, et al. (2019) *PLOS Biol* — text mining for biomedical literature
+- Keyword extraction approach inspired by: Lever J, et al. (2019) *PLOS Biol*, text mining for biomedical literature
 - Cell line nomenclature: ATCC (https://www.atcc.org/)
 - Animal model terminology: NCI Thesaurus (https://ncithesaurus.nci.nih.gov/)

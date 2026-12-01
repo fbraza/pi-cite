@@ -103,8 +103,10 @@ test("real Pi codemode on/only groups default literature tools without declaring
         const tool = session.getAllTools().find(tool => tool.name === name)!;
         assert.equal(tool.exposure, "codemode");
         assert.equal(tool.namespace?.name, "literature");
-        assert.equal(tool.annotations?.readOnlyHint, true);
-        assert.equal(tool.annotations?.openWorldHint, true);
+        // literature_report writes local report files; the search tools are read-only network tools.
+        const reporter = name === "literature_report";
+        assert.equal(tool.annotations?.readOnlyHint, !reporter);
+        assert.equal(tool.annotations?.openWorldHint, !reporter);
       }
     });
   }

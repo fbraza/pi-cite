@@ -18,13 +18,16 @@ import { LITERATURE_TOOL_NAMES, type LiteratureToolName } from "./tool-metadata.
 const STATE_ENTRY = "pi-cite-exposure";
 const preferenceSchema = Type.Enum(["auto", "enabled", "disabled"]);
 const configuredSchema = Type.Partial(Type.Record(Type.Enum(LITERATURE_TOOL_NAMES), Type.Enum(["enabled", "disabled"])));
+// Preferences are partial so states saved before a tool existed stay valid; missing tools are "auto".
 const stateSchema = Type.Object({
   version: Type.Literal(1),
-  preferences: Type.Record(Type.Enum(LITERATURE_TOOL_NAMES), preferenceSchema),
+  preferences: Type.Partial(Type.Record(Type.Enum(LITERATURE_TOOL_NAMES), preferenceSchema)),
   configured: configuredSchema,
   active: Type.Array(Type.Enum(LITERATURE_TOOL_NAMES)),
 }, { additionalProperties: false });
-type ExposureState = Static<typeof stateSchema>;
+type ExposureState = Omit<Static<typeof stateSchema>, "preferences"> & {
+  preferences: Record<LiteratureToolName, Static<typeof preferenceSchema>>;
+};
 
 type ObservationOptions = {
   /** Read the current branch's persisted state instead of retaining the session snapshot. */
@@ -58,7 +61,8 @@ function readState(ctx: ExtensionContext): ExposureState | undefined {
   for (const entry of [...ctx.sessionManager.getBranch()].reverse()) {
     if (entry.type === "custom" && entry.customType === STATE_ENTRY && Value.Check(stateSchema, entry.data)) {
       // Copy, so observing changes never mutates persisted branch entries.
-      return structuredClone(entry.data);
+      const state = structuredClone(entry.data);
+      return { ...state, preferences: { ...freshState().preferences, ...state.preferences } };
     }
   }
   return undefined;
@@ -85,6 +89,7 @@ function freshState(): ExposureState {
     version: 1,
     preferences: {
       literature_search: "auto", pubmed_search: "auto", zotero_search: "auto", europe_pmc_fulltext: "auto",
+      literature_report: "auto",
     },
     configured: {},
     active: [],

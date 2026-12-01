@@ -7,7 +7,9 @@ Prepared as a major release because codemode results change from text/JSON strin
 ### Changed
 
 - Target Pi v1: require Pi 1.0.1 or later within v1 and Node.js 22.19.0 or later. Development uses Pi/Pi TUI 1.0.1 and TypeBox 1.3.27; host packages are not bundled.
-- All four tools declare output schemas and return validated `structuredContent`. Codemode receives objects rather than JSON strings; complete structured data is retained independently of model-facing text.
+- Replace the skill's Python scripts (`synthesis.py`, `generate_table.py`, `export_all.py`, `extract_experiments.py`) with a TypeScript `literature_report` tool. It writes `literature_report.md`, `paper_summary_table.csv`, `analysis_object.json` (formerly `analysis_object.pkl`) and, in preclinical mode, `experiment_extraction.csv` to `output_dir`, from inline `papers` or a saved `papers_path`. Preclinical mode extracts experiments itself unless curated `experiments` are passed. Output matches the scripts apart from the fixes below; Python is no longer needed. Its annotations differ from the search tools: it writes local files (not read-only) and never reaches the network (not open-world).
+- Saved tool-exposure states from before `literature_report` existed keep their choices; the new tool starts as `auto`.
+- All tools declare output schemas and return validated `structuredContent`. Codemode receives objects rather than JSON strings; complete structured data is retained independently of model-facing text.
 - Route default literature tools through codemode when it is active, or activate them directly otherwise. Merely registering codemode does not enable this routing.
 - Group tools in the `literature` namespace with read-only, non-destructive, idempotent, open-world annotations. Longer guidance is discoverable through `describeNamespace("literature")`.
 - Preserve observed tool choices across reload/resume through branch-local `pi-cite-exposure` entries, outside model context. Reconcile at lifecycle boundaries without changing global codemode settings or unrelated selections.
@@ -23,6 +25,16 @@ Prepared as a major release because codemode results change from text/JSON strin
 
 ### Fixed
 
+- XML/HTML decoding removes markup before decoding entities, once: escaped text such as `ages &lt; 18 and scores &gt; 8` is no longer stripped as a tag, `&amp;lt;` stays `&lt;`, and numeric entities decode.
+- PubMed authors are parsed one `<Author>` at a time, in order, so a name never takes parts of the next author; collective names keep their place in the list.
+- An HTTP 200 ESearch reply carrying an error object (or no result list) now fails the search instead of returning zero papers.
+- Empty PubMed searches report the effective query (with filters) and `total: 0`.
+- Deduplication merges every group a bridging record matches (a PMID-only and a DOI-only record, then one carrying both), so one study is never listed twice.
+- `in_zotero: false` only when the ownership scan covered the whole library. Beyond the scan cap, unmatched papers keep `in_zotero` absent, and the summary table shows `Unknown` (not `No`) for any unchecked paper.
+- Error messages no longer leak credentials or response bodies: the NCBI `api_key` is redacted, and Zotero errors give only status and path. Zotero pagination never follows a `next` link (which would receive the API key) off `api.zotero.org`.
+- Europe PMC excerpts and headings are never cut inside a surrogate pair.
+- The request gate releases its lane when the owning call is cancelled, even if the operation never settles, so one stuck call cannot block later requests.
+- Report: pipes in Markdown table cells are escaped so rows keep their columns; list-valued authors in `experiment_extraction.csv` are joined with `; ` instead of written as a Python list; papers without a PMID or DOI get their own extracted experiment; curated experiments produce `experiment_extraction.csv` and per-type counts like extracted ones.
 - Failed tool calls honor Pi's renderer error context and no longer receive generated success checkmarks. Missing final display details no longer appear as empty successful searches.
 - Expanded search views recover missing queries from call arguments. Successful PubMed searches retain warnings when Zotero ownership checks fail.
 - Result components refresh correctly on invalidation and resize, and reuse only extension-owned components.
@@ -31,6 +43,7 @@ Prepared as a major release because codemode results change from text/JSON strin
 
 ### Removed
 
+- The skill's Python scripts (`skills/literature/scripts/`), replaced by `literature_report`.
 - Unused `registerPubmedSearchTool`, `registerZoteroSearchTool`, `registerLiteratureSearchTool`, and `registerEuropePmcFulltextTool` wrappers. No repository callers or documented standalone API were found. Tool factories and tool names remain unchanged.
 - Consumers using undocumented deep imports of these wrappers must migrate to the Pi extension entry, `src/index.ts`. Because source files were shipped, external deep-import usage cannot be ruled out.
 

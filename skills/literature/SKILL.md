@@ -1,7 +1,7 @@
 ---
 name: literature
 description: Unified literature search, verification, and synthesis workflow for scientific questions. Use when any biological claim needs a verified citation, when reviewing a gene/pathway/disease/drug/target, when surveying preclinical evidence for a target in a disease, when checking novelty, or when turning a paper set into a structured hypothesis synthesis.
-allowed-tools: Read, Write, WebFetch, WebSearch, codemode, literature_search, pubmed_search, zotero_search, europe_pmc_fulltext
+allowed-tools: Read, Write, WebFetch, WebSearch, codemode, literature_search, pubmed_search, zotero_search, europe_pmc_fulltext, literature_report
 starting-prompt: Conduct a literature review on my research topic with verified citations, structured synthesis, and a per-paper summary table.
 ---
 
@@ -64,12 +64,11 @@ All generated files for that search session must be saved inside this dedicated 
 - `literature_report.md`
 - `paper_summary_table.csv`
 - `search_log.md`
-- any optional analysis/export artifacts such as `analysis_object.pkl`
+- `analysis_object.json`, and `experiment_extraction.csv` in preclinical mode
 
 Never write outputs directly to the parent folder or to the `results/` root, for example:
 - `results/literature_review/literature_report.md`
 - `results/literature_review/paper_summary_table.csv`
-- `results/literature_review/analysis_object.pkl`
 - `results/literature_report.md`
 
 If a folder for a previous search on the same subject already exists, create a new folder with a distinct descriptive `<subject_of_study>` title rather than using versioned filenames.
@@ -101,7 +100,7 @@ Direct-call final text is bounded to 32 KiB in UTF-8 bytes. If `model_output.tru
 
 These extension tools are the preferred search path for this skill. Do not fall back to generic `WebFetch` / `WebSearch` first when one of these typed tools fits the task.
 
-When the `ZOTERO_API_KEY` environment variable is set, `literature_search` automatically cross-checks PubMed candidates against the user's Zotero library after the PubMed search and flags papers already owned (`in_zotero: true`, with the matching `zotero_key`). The library is scanned once per non-empty `literature_search` call (top-level items, capped at ~2000) and matched by DOI, PMID, PMCID, or title-year — so it catches matches even when one source is missing an identifier. No papers are written to the Zotero library; it is used read-only as a source of truth for "already have this". When no key is set, this step is skipped entirely.
+When the `ZOTERO_API_KEY` environment variable is set, `literature_search` automatically cross-checks PubMed candidates against the user's Zotero library after the PubMed search and flags papers already owned (`in_zotero: true`, with the matching `zotero_key`). The library is scanned once per non-empty `literature_search` call (top-level items, capped at ~2000) and matched by DOI, PMID, PMCID, or title-year — so it catches matches even when one source is missing an identifier. No papers are written to the Zotero library. `in_zotero: false` means the scan covered the whole library; when the library exceeds the cap (`providers.zotero.count` below `providers.zotero.total`), unmatched papers keep `in_zotero` absent. A failed scan keeps the PubMed results and reports `providers.zotero.searched: false` with a `reason`; log it. When no key is set, this step is skipped entirely.
 
 The standalone `zotero_search` tool searches the Zotero library directly by keyword (title/creators/year, and indexed full text when `qmode=everything`) and is useful when you want to surface papers you already own on a topic without going through PubMed.
 
@@ -117,14 +116,14 @@ Only retrieve full text when the user explicitly requests it. By default, escala
 - On `status: full_text`, use the returned structured section excerpts. If `truncated` is true, describe the evidence as an **OA full-text excerpt**, not as the complete paper having been read.
 - On `status: unavailable` or tool error, use the full PubMed abstract as fallback and record the reason. Do not substitute generic web retrieval as the primary path.
 - In `search_log.md`, record the identifier used, OA status and license, retrieval URL, returned sections, truncation state, and any fallback reason.
-- For every paper in a full-text-requested report, explicitly set `evidence_source` for table generation, using values such as `Europe PMC OA full-text excerpt`, `PubMed abstract (fallback)`, or `Metadata only—not used for substantive claims`.
+- For every paper in a full-text-requested report, explicitly set `evidence_source` before calling `literature_report`, using values such as `Europe PMC OA full-text excerpt`, `PubMed abstract (fallback)`, or `Metadata only—not used for substantive claims`.
 
 Full-text availability must not raise or lower a paper's evidence-quality ranking; rank the study design and evidence itself.
 
 ### Step 4 — Screen and prioritise
 
 - Treat titles and search-result snippets as triage signals only. Use returned full abstracts or requested Europe PMC excerpts as evidence for substantive claims.
-- Use the `in_zotero` flag to distinguish papers you already have from those you still need to acquire. The summary table exposes `In Zotero` (Yes/No) plus `DOI` and `Access Link` columns for the non-owned papers: the DOI URL always, and the PMC full-text URL when a PMCID is available.
+- Use the `in_zotero` flag to distinguish papers you already have from those you still need to acquire. The summary table exposes `In Zotero` (Yes, No, or Unknown when the paper was not checked; do not treat Unknown as missing) plus `DOI` and `Access Link` columns for the non-owned papers: the DOI URL always, and the PMC full-text URL when a PMCID is available.
 - Prioritise by relevance, recency, and study type.
 - Default to detailed synthesis of the top 20 returned abstracts unless the user asks otherwise.
 - For preclinical requests, keep studies with experimental target perturbation evidence.
@@ -135,22 +134,11 @@ Always produce:
 1. a narrative synthesis with inline numbered citations
 2. a per-paper structured summary table
 
-When in **preclinical extraction mode**, add:
-- Experiment Type
-- Model System
-- Assay/Endpoint
-- Finding Direction
+Call `literature_report` with the review folder as `output_dir` and the screened papers in citation order (the table's `#` column follows that order): pass `papers` inline, or `papers_path` pointing at a saved JSON file such as `search_results.json` (an array, or an object with `.papers`). Search records are accepted as they are. It writes `literature_report.md` (a generated summary of counts, year range, study-type and evidence-quality breakdowns, top titles, then the summary table), `paper_summary_table.csv` and `analysis_object.json`. Write your narrative synthesis into `literature_report.md` after the generated summary and before the table, and keep the table as generated.
 
-Use:
-- `scripts/synthesis.py`
-- `scripts/generate_table.py`
-- `scripts/export_all.py`
+In **preclinical extraction mode** (`mode: "preclinical"`), the table adds Experiment Type, Model System, Assay/Endpoint and Finding Direction, and `experiment_extraction.csv` is written. `literature_report` extracts experiments from titles and abstracts unless you pass curated `experiments` (matched to papers by PMID, then DOI). Read `references/preclinical-extraction-guide.md` for how extraction works and its limits.
 
-When full text was not requested, use the scripts' defaults and preserve the exact standard table. When full text was requested, call `build_table_rows(..., full_text_requested=True)` or `export_all(..., full_text_requested=True)`. Opt-in generation requires every paper to have an explicit `evidence_source`; never infer or invent provenance.
-
-For preclinical extraction details, read:
-- `references/preclinical-extraction-guide.md`
-- `scripts/extract_experiments.py`
+When full text was not requested, use the defaults and preserve the exact standard table. When full text was requested, pass `full_text_requested: true`: every paper then needs an explicit `evidence_source`, and the tool fails without writing anything, naming the first paper without one. Never infer or invent provenance.
 
 ## Evidence quality framework
 
@@ -177,6 +165,8 @@ Use concise prose with inline citations.
 
 ### Paper Summary Table
 
+`literature_report` generates it with these columns:
+
 ```markdown
 ## Paper Summary Table
 
@@ -190,13 +180,13 @@ Use concise prose with inline citations.
 | Experiment Type | Model System | Assay/Endpoint | Finding Direction |
 ```
 
-These columns remain before `DOI` and `Access Link`. Only when full text was explicitly requested, append one final column:
+These columns come before `DOI` and `Access Link`. Only when full text was explicitly requested, one final column is appended:
 
 ```markdown
 | Evidence Source |
 ```
 
-Do not append this column for the default abstract workflow.
+It is not appended for the default abstract workflow.
 
 ## Troubleshooting
 
@@ -220,7 +210,8 @@ Typical outputs must be placed in a dedicated subject folder under `./results/li
 - `literature_report.md`
 - `paper_summary_table.csv`
 - `search_log.md`
-- optional `analysis_object.pkl` or other export artifacts when produced
+- `analysis_object.json`
+- `experiment_extraction.csv` in preclinical mode
 
 Do not write these outputs directly to `./results/literature_review/` or to `./results/`, and do not reuse a previous subject folder.
 
@@ -232,10 +223,3 @@ Do not write these outputs directly to `./results/literature_review/` or to `./r
 - `references/pubmed_common_queries.md`
 - `references/preclinical-extraction-guide.md`
 - `references/codemode-workflows.md`
-
-## Companion scripts
-
-- `scripts/extract_experiments.py`
-- `scripts/synthesis.py`
-- `scripts/generate_table.py`
-- `scripts/export_all.py`

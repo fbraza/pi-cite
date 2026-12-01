@@ -77,17 +77,21 @@ function mergePapers(existing: PaperRecord, incoming: PaperRecord): PaperRecord 
   };
 }
 
+/**
+ * Merge records that share any identity key. A record can bridge groups found earlier (a PMID-only
+ * and a DOI-only record, then one carrying both): every group it matches is merged into the
+ * earliest one, so one study is never counted twice. Order follows each group's first record.
+ */
 export function dedupeLiteraturePapers(papers: PaperRecord[]): PaperRecord[] {
-  const merged: PaperRecord[] = [];
+  const merged: (PaperRecord | undefined)[] = [];
   const keyToIndex = new Map<string, number>();
 
   for (const paper of papers) {
     const keys = dedupeKeys(paper);
-    const existingIndex = keys
-      .map((key) => keyToIndex.get(key))
-      .find((index) => index !== undefined);
+    const matches = [...new Set(keys.map((key) => keyToIndex.get(key)).filter((index) => index !== undefined))]
+      .sort((a, b) => a - b);
 
-    if (existingIndex === undefined) {
+    if (matches.length === 0) {
       const index = merged.length;
       const sources = sourceList(paper);
       merged.push({ ...paper, source: sources.join(";"), sources });
@@ -95,11 +99,21 @@ export function dedupeLiteraturePapers(papers: PaperRecord[]): PaperRecord[] {
       continue;
     }
 
-    merged[existingIndex] = mergePapers(merged[existingIndex], paper);
-    for (const key of dedupeKeys(merged[existingIndex])) keyToIndex.set(key, existingIndex);
+    const [target, ...absorbed] = matches as [number, ...number[]];
+    let record = merged[target]!;
+    for (const index of absorbed) {
+      record = mergePapers(record, merged[index]!);
+      merged[index] = undefined;
+    }
+    record = mergePapers(record, paper);
+    merged[target] = record;
+    if (absorbed.length) {
+      for (const [key, index] of keyToIndex) if (absorbed.includes(index)) keyToIndex.set(key, target);
+    }
+    for (const key of dedupeKeys(record)) keyToIndex.set(key, target);
   }
 
-  return merged;
+  return merged.filter((paper): paper is PaperRecord => paper !== undefined);
 }
 
 export async function searchLiterature(
@@ -190,7 +204,9 @@ export async function searchLiterature(
           );
         },
       });
-      const marked = markPapersWithZoteroOwnership(papers, ownership.index);
+      // Beyond the scan cap a non-match proves nothing, so those papers stay unchecked.
+      const complete = ownership.total === undefined || !Number.isFinite(ownership.total) || ownership.libraryItems >= ownership.total;
+      const marked = markPapersWithZoteroOwnership(papers, ownership.index, complete);
       const matched = marked.filter((paper) => paper.in_zotero).length;
       papers = marked;
       providers.zotero = {

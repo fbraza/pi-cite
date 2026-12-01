@@ -25,6 +25,7 @@ Set `NCBI_API_KEY` for PubMed rate limits. Set `ZOTERO_API_KEY` to search your Z
 - **PubMed search** with MeSH, title/abstract, publication-type, and Boolean queries.
 - **Zotero search** by title, creator, year, or indexed full text.
 - **Europe PMC full text** for open-access articles, addressed by DOI, PMID, or PMCID. Returns structured section excerpts with licensing, source, and truncation details.
+- **Literature report** written to your review folder: a narrative summary and per-paper table (`literature_report.md`, `paper_summary_table.csv`), `analysis_object.json`, and in preclinical mode keyword-based experiment extraction (`experiment_extraction.csv`). No Python needed.
 - **Literature skill** for focused searches, citation verification, experiment extraction, and evidence-based synthesis. Full-text use is opt-in.
 
 ## Example
@@ -33,7 +34,7 @@ After installing, ask Pi:
 
 > Find recent preclinical studies of NLRP3 inhibition in Alzheimer’s disease. Search PubMed, check which papers are in my Zotero library, and retrieve Europe PMC sections for the most relevant open-access papers.
 
-The extension provides `literature_search`, `pubmed_search`, `zotero_search`, and `europe_pmc_fulltext` tools for this workflow.
+The extension provides `literature_search`, `pubmed_search`, `zotero_search`, `europe_pmc_fulltext`, and `literature_report` tools for this workflow.
 
 ## Codemode (optional)
 
@@ -68,6 +69,6 @@ npm run typecheck
 npm run pack:check
 ```
 
-The test suite also requires `python3` for the bundled literature scripts.
+The package ships no Python. The test suite uses `python3` only as a harness, to unpack the release tarball and to drive the pseudo-terminal smoke tests.
 
 See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes.

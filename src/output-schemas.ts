@@ -150,3 +150,70 @@ export type EuropePmcUnavailableReason = Static<typeof EUROPE_PMC_UNAVAILABLE_RE
 export type EuropePmcUnavailableResult = Static<typeof EUROPE_PMC_UNAVAILABLE_OUTPUT>;
 export type EuropePmcFulltextResult = Static<typeof EUROPE_PMC_FULLTEXT_OUTPUT>;
 export type EuropePmcResult = Static<typeof EUROPE_PMC_OUTPUT>;
+
+/** Report input: search results fit; hand-edited records may use string years and "; " author lists. */
+export const REPORT_PAPER_SCHEMA = Type.Object({
+  pmid: Type.Optional(Type.Union([Type.String(), Type.Number()])),
+  pmcid: Type.Optional(Type.String()),
+  doi: Type.Optional(Type.String()),
+  title: Type.Optional(Type.String()),
+  abstract: Type.Optional(Type.String()),
+  authors: Type.Optional(Type.Union([Type.Array(Type.String()), Type.String()])),
+  year: Type.Optional(Type.Union([Type.Integer(), Type.String()])),
+  publication_date: Type.Optional(Type.String({ description: "Used for the year when year is absent." })),
+  publication_types: Type.Optional(Type.Array(Type.String())),
+  in_zotero: Type.Optional(Type.Boolean()),
+  is_preprint: Type.Optional(Type.Boolean()),
+  evidence_source: Type.Optional(Type.String({
+    description: "Required for every paper when full_text_requested is true, e.g. \"Europe PMC OA full-text excerpt\" or \"PubMed abstract (fallback)\".",
+  })),
+}, { additionalProperties: true });
+
+export const EXPERIMENT_SCHEMA = Type.Object({
+  pmid: Type.Union([Type.String(), Type.Number()]),
+  doi: Type.String(),
+  title: Type.String(),
+  authors: Type.Union([Type.Array(Type.String()), Type.String()]),
+  publication_date: Type.String(),
+  experiment_type: Type.String({ description: "in_vitro, in_vivo, both, or unclassified." }),
+  cell_lines: Type.String(),
+  assays: Type.String(),
+  in_vitro_findings: Type.String(),
+  animal_models: Type.String(),
+  endpoints: Type.String(),
+  in_vivo_findings: Type.String(),
+  key_findings: Type.String(),
+}, { additionalProperties: false });
+
+const counts = Type.Record(Type.String(), Type.Integer({ minimum: 0 }));
+
+export const LITERATURE_REPORT_OUTPUT = Type.Object({
+  output_dir: Type.String({ description: "Absolute directory the files were written to." }),
+  files: Type.Object({
+    "literature_report.md": Type.String(),
+    "analysis_object.json": Type.String({ description: "Topic, mode, papers, experiments, synthesis and table rows." }),
+    "paper_summary_table.csv": Type.Optional(Type.String({ description: "Absent when there are no papers." })),
+    "experiment_extraction.csv": Type.Optional(Type.String({ description: "Present in preclinical mode: the extracted or supplied experiments." })),
+  }, { additionalProperties: false, description: "Absolute path of each written file, keyed by file name." }),
+  rows: Type.Integer({ minimum: 0, description: "Summary table rows." }),
+  synthesis: Type.Object({
+    total_papers: Type.Integer({ minimum: 0 }),
+    study_type_breakdown: counts,
+    evidence_quality_breakdown: counts,
+    year_range: Type.Union([Type.Tuple([Type.Integer(), Type.Integer()]), Type.Null()]),
+    mode: Type.Union([Type.Literal("general"), Type.Literal("preclinical")]),
+    topic: Type.String(),
+    narrative_markdown: Type.String(),
+    experiment_type_breakdown: Type.Optional(counts),
+    model_systems: Type.Optional(counts),
+  }, { additionalProperties: false }),
+  extraction: Type.Optional(Type.Object({
+    processed: Type.Integer({ minimum: 0 }),
+    in_vitro: Type.Integer({ minimum: 0 }),
+    in_vivo: Type.Integer({ minimum: 0 }),
+    both: Type.Integer({ minimum: 0 }),
+    unclassified: Type.Integer({ minimum: 0 }),
+  }, { additionalProperties: false, description: "Papers per experiment type, in preclinical mode." })),
+}, { additionalProperties: false });
+
+export type LiteratureReportOutput = Static<typeof LITERATURE_REPORT_OUTPUT>;

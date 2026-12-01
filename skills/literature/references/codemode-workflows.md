@@ -72,7 +72,7 @@ text(papers.slice(0, 2).map(({ pmid, doi, pmcid, title, year, source, in_zotero,
 store("literature_review", { saved_path: savedPath, selected_pmids: papers.slice(0, 5).map(paper => paper.pmid).filter(Boolean) });
 ```
 
-Load additional complete abstracts from the saved file for screening/synthesis. The first two records are not an automatic evidence ranking. Preserve the existing extraction/export scripts' input shapes and table defaults; the saved object has its paper array at `.papers`. If every search failed, log the failures and report that no evidence was retrieved; do not synthesize an empty dataset.
+Load additional complete abstracts from the saved file for screening/synthesis. The first two records are not an automatic evidence ranking. The saved object has its paper array at `.papers`: after screening, write the selected papers in citation order to a file and pass it to `literature_report` as `papers_path` (or pass `papers` inline), keeping the table defaults. If every search failed, log the failures and report that no evidence was retrieved; do not synthesize an empty dataset.
 
 ## Selective full-text escalation (explicit opt-in)
 

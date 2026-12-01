@@ -3,6 +3,7 @@ import { evidenceResult } from "./evidence-output.ts";
 import { LITERATURE_TOOL_METADATA } from "./tool-metadata.ts";
 import { renderEuropePmcFulltextResult } from "./rendering.ts";
 import { Type, type Static } from "typebox";
+import { sliceSafe } from "./shared.ts";
 import {
   emitProgress,
   type TextToolUpdate,
@@ -601,8 +602,8 @@ function selectAndBoundSections(
       1,
       Math.floor(remaining / (matching.length - index)),
     );
-    const text = item.text.slice(0, allocation);
-    const heading = item.heading.slice(0, MAX_HEADING_CHARS);
+    const text = sliceSafe(item.text, allocation);
+    const heading = sliceSafe(item.heading, MAX_HEADING_CHARS);
     const itemTruncated =
       text.length < item.text.length || heading.length < item.heading.length;
     const selectedCategory =

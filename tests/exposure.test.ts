@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ExtensionAPI, ExtensionContext, SessionEntry, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import literatureToolsExtension from "../src/index.ts";
-import { LITERATURE_ANNOTATIONS, LITERATURE_NAMESPACE, LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
+import { LITERATURE_ANNOTATIONS, LITERATURE_NAMESPACE, LITERATURE_REPORT_ANNOTATIONS, LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
 
 type Handler = (event: any, ctx: ExtensionContext) => unknown;
 
@@ -69,13 +69,13 @@ function assertExposure(h: ReturnType<typeof harness>, exposure: "direct" | "cod
 
 test("loading registers default-inactive tools with shared metadata, without reading session APIs", () => {
   const h = harness();
-  assert.equal(h.registrations, 4);
+  assert.equal(h.registrations, 5);
   for (const name of LITERATURE_TOOL_NAMES) {
     const tool = h.tools.get(name)!;
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.exposure, "direct");
     assert.equal(tool.namespace, LITERATURE_NAMESPACE);
-    assert.deepEqual(tool.annotations, LITERATURE_ANNOTATIONS);
+    assert.deepEqual(tool.annotations, name === "literature_report" ? LITERATURE_REPORT_ANNOTATIONS : LITERATURE_ANNOTATIONS);
   }
 });
 
@@ -235,4 +235,24 @@ test("tree changes use branch-local policy without mutating abandoned branch ent
   const restoredEntry = h.branch.at(-1);
   assert.ok(originalEntry?.type === "custom" && restoredEntry?.type === "custom");
   assert.deepEqual(originalEntry.data, restoredEntry.data);
+});
+
+test("states saved before literature_report existed keep their choices and add it as auto", async () => {
+  const h = harness({ active: ["read", "pubmed_search"] });
+  // A session saved by the four-tool release: pubmed_search manually enabled, zotero_search disabled.
+  h.branch = [{
+    type: "custom", id: "0", parentId: null, timestamp: new Date().toISOString(), customType: "pi-cite-exposure",
+    data: {
+      version: 1,
+      preferences: { literature_search: "auto", pubmed_search: "enabled", zotero_search: "disabled", europe_pmc_fulltext: "auto" },
+      configured: {},
+      active: ["pubmed_search"],
+    },
+  } as SessionEntry];
+  await h.fire("session_start", "resume");
+  assert.deepEqual(h.active, ["read", "pubmed_search", "literature_search", "europe_pmc_fulltext", "literature_report"]);
+  const saved = h.branch.at(-1) as SessionEntry & { data: { preferences: Record<string, string> } };
+  assert.deepEqual(saved.data.preferences, {
+    literature_search: "auto", pubmed_search: "enabled", zotero_search: "disabled", europe_pmc_fulltext: "auto", literature_report: "auto",
+  });
 });

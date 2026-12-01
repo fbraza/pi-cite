@@ -71,7 +71,7 @@ test("actual release tarball loads its extension and skill through Pi with host-
     const tool = session.agent.state.tools.find(tool => tool.name === "pubmed_search");
     assert.ok(tool);
     const result = await tool.execute("package", { query: "archive", fetch_abstracts: false });
-    assert.deepEqual(result.structuredContent, { count: 0, papers: [], query: "archive" });
+    assert.deepEqual(result.structuredContent, { count: 0, papers: [], query: "archive", total: 0 });
     assert.deepEqual(errors, []);
   } finally {
     session?.dispose();

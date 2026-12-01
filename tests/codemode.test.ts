@@ -40,7 +40,7 @@ const code = `
       const declaration = await describeTool("pubmed_search");
       if (!declaration || !declaration.includes("papers")) throw new Error("Missing structured declaration");
       const namespace = await describeNamespace("literature");
-      if (!namespace || namespace.tools.length !== 4 || !namespace.instructions.includes("JSON.parse")) throw new Error("Missing namespace guidance");
+      if (!namespace || namespace.tools.length !== 5 || !namespace.instructions.includes("JSON.parse")) throw new Error("Missing namespace guidance");
       return { types: [pubmed, zotero, literature, fulltext, unavailable].map(value => typeof value),
         counts: [pubmed.count, zotero.count, literature.count], statuses: [fulltext.status, unavailable.status] };
     `;
