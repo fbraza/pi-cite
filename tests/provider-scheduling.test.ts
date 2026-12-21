@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
 import test from "node:test";
-import { searchPubmed, lookupPubmedIdentifiers } from "../src/pubmed.ts";
-import { fetchText } from "../src/shared.ts";
-import { zoteroFetch } from "../src/zotero.ts";
-import { searchLiterature } from "../src/literature-search.ts";
-import { fetchEuropePmcFulltext } from "../src/europe-pmc.ts";
+import { searchPubmed, lookupPubmedIdentifiers } from "../src/core/pubmed.ts";
+import { fetchText } from "../src/core/shared.ts";
+import { zoteroFetch } from "../src/core/zotero.ts";
+import { searchLiterature } from "../src/core/literature-search.ts";
+import { fetchEuropePmcFulltext } from "../src/core/europe-pmc.ts";
 
 function deferred() {
   let resolve!: () => void;
@@ -17,11 +17,7 @@ function deferred() {
 const ncbiUrl = "https://eutils.ncbi.nlm.nih.gov/entrez/esearch.fcgi";
 
 test("concurrent PubMed searches and identifier lookup share NCBI pacing and body-consumption concurrency", async t => {
-  const envName = "PI_CITE_TEST_NCBI_KEY";
-  const saved = process.env[envName];
-  const savedDefault = process.env.NCBI_API_KEY;
-  delete process.env.NCBI_API_KEY;
-  process.env[envName] = "test-key";
+  const credentials = { ncbiApiKey: "test-key" };
   const starts: Array<{ url: string; time: number }> = [];
   let active = 0;
   let maximum = 0;
@@ -40,22 +36,17 @@ test("concurrent PubMed searches and identifier lookup share NCBI pacing and bod
       },
     } as Response;
   });
-  try {
-    const searches = await Promise.allSettled([
-      searchPubmed({ query: "one", fetch_abstracts: false, api_key: envName }),
-      searchPubmed({ query: "two", fetch_abstracts: false, api_key: envName }),
-      lookupPubmedIdentifiers("123"),
-    ]);
-    assert.deepEqual(searches.map(result => result.status), ["fulfilled", "fulfilled", "fulfilled"]);
-    assert.equal(maximum, 1);
-    assert.equal(starts.length, 3);
-    assert.ok(starts[1].time - starts[0].time >= 120);
-    assert.ok(starts[2].time - starts[1].time >= 350, "An unkeyed lookup must use conservative spacing even after keyed searches");
-    assert.ok(starts[0].url.includes("api_key=test-key"));
-  } finally {
-    if (saved === undefined) delete process.env[envName]; else process.env[envName] = saved;
-    if (savedDefault === undefined) delete process.env.NCBI_API_KEY; else process.env.NCBI_API_KEY = savedDefault;
-  }
+  const searches = await Promise.allSettled([
+    searchPubmed({ query: "one", fetch_abstracts: false }, { credentials }),
+    searchPubmed({ query: "two", fetch_abstracts: false }, { credentials }),
+    lookupPubmedIdentifiers("123"),
+  ]);
+  assert.deepEqual(searches.map(result => result.status), ["fulfilled", "fulfilled", "fulfilled"]);
+  assert.equal(maximum, 1);
+  assert.equal(starts.length, 3);
+  assert.ok(starts[1].time - starts[0].time >= 120);
+  assert.ok(starts[2].time - starts[1].time >= 350, "An unkeyed lookup must use conservative spacing even after keyed searches");
+  assert.ok(starts[0].url.includes("api_key=test-key"));
 });
 
 test("NCBI Retry-After defers sibling requests without retrying a failed request", async t => {
@@ -117,10 +108,7 @@ test("Zotero queued cancellation never sends HTTP and preserves another active r
 });
 
 test("cancelling literature_search during ownership checking rejects instead of producing a warning success", async t => {
-  const names = ["ZOTERO_API_KEY", "ZOTERO_USER_ID"] as const;
-  const original = Object.fromEntries(names.map(name => [name, process.env[name]]));
-  process.env.ZOTERO_API_KEY = "test-key";
-  process.env.ZOTERO_USER_ID = "42";
+  const credentials = { zotero: { apiKey: "test-key", library: "user", userId: "42" } } as const;
   const controller = new AbortController();
   const updates: string[] = [];
   t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
@@ -129,14 +117,11 @@ test("cancelling literature_search during ownership checking rejects instead of 
     if (url.includes("/keys/current")) { controller.abort(); throw new Error("aborted HTTP"); }
     throw new Error(`Unexpected request: ${url}`);
   });
-  try {
-    await assert.rejects(searchLiterature({ pubmed_query: "example", fetch_abstracts: false }, controller.signal, update => {
-      updates.push(...update.content.map(block => block.text));
-    }), /Request aborted/);
-    assert.doesNotMatch(updates.join("\n"), /continuing without ownership|search complete/i);
-  } finally {
-    for (const name of names) { if (original[name] === undefined) delete process.env[name]; else process.env[name] = original[name]; }
-  }
+  await assert.rejects(searchLiterature(
+    { pubmed_query: "example", fetch_abstracts: false },
+    { signal: controller.signal, credentials, onProgress: message => { updates.push(message); } },
+  ), /Request aborted/);
+  assert.doesNotMatch(updates.join("\n"), /continuing without ownership|search complete/i);
 });
 
 test("Europe PMC shares backoff across concurrent calls and retains successful unavailable outcomes", async t => {
@@ -178,5 +163,5 @@ test("Europe PMC serializes XML body reads and cancelled calls cannot return una
   assert.ok(results.every(result => result.status === "full_text"));
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(fetchEuropePmcFulltext({ identifier: "PMC999" }, controller.signal), /Request aborted/);
+  await assert.rejects(fetchEuropePmcFulltext({ identifier: "PMC999" }, { signal: controller.signal }), /Request aborted/);
 });

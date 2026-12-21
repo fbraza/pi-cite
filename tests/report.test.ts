@@ -4,12 +4,12 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { toCsv } from "../src/report/csv.ts";
-import { extractAllExperiments } from "../src/report/experiments.ts";
-import { buildReport } from "../src/report/report.ts";
-import { buildTableRows, truncate } from "../src/report/table.ts";
-import { classifyEvidenceQuality, classifyStudyType } from "../src/report/synthesis.ts";
-import { createLiteratureReportTool } from "../src/report-tool.ts";
+import { toCsv } from "../src/core/report/csv.ts";
+import { extractAllExperiments } from "../src/core/report/experiments.ts";
+import { buildReport } from "../src/core/report/report.ts";
+import { buildTableRows, truncate } from "../src/core/report/table.ts";
+import { classifyEvidenceQuality, classifyStudyType } from "../src/core/report/synthesis.ts";
+import { createLiteratureReportTool } from "../src/pi/tools.ts";
 
 const paper = () => ({
   pmid: "12345",

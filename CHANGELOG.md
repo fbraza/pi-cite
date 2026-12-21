@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `pubmed_search` and `zotero_search` no longer take `api_key`. It named the environment variable to read, so a call could send any variable's value, such as another service's key, to NCBI or Zotero. Keys now come only from `NCBI_API_KEY` and `ZOTERO_API_KEY`.
+
+### Changed
+
+- Split the source into `src/core/` (providers, schemas, report and tool definitions, with no Pi imports and no environment access) and `src/pi/` (the Pi extension: exposure, credentials, bounded output and rendering), so other hosts can use the same tools. The extension entry point moved to `src/pi/index.ts`; tool names, results and rendering are unchanged.
+
 ## Unreleased — 2.0.0
 
 Prepared as a major release because codemode results change from text/JSON strings to structured objects, Pi v1/Node.js requirements change, and undocumented registration wrappers are removed. Large direct-output presentation also changes. Tool names and provider evidence contracts are retained. This version has not been published.

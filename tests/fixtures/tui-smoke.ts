@@ -4,7 +4,7 @@ import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { initTheme, ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
 import { ProcessTerminal, TuiMainScreen, TuiAltScreen, visibleWidth, stripTerminalSequences, type Component } from "@earendil-works/pi-tui";
-import { createPubmedSearchTool } from "../../src/pubmed.ts";
+import { createPubmedSearchTool } from "../../src/pi/tools.ts";
 
 // Spawned only by the PTY test. Provider HTTP is mocked; no model or credentials are used.
 assert.ok(process.stdin.isTTY && process.stdout.isTTY);

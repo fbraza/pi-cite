@@ -1,15 +1,11 @@
 import { createRequestGate, retryDelayMs } from "./request-gate.ts";
-import { evidenceResult } from "./evidence-output.ts";
-import { LITERATURE_TOOL_METADATA } from "./tool-metadata.ts";
 import { Type, type Static } from "typebox";
-import { renderProviderSearchResult } from "./rendering.ts";
-import { emitProgress, type TextToolUpdate } from "./tool-output.ts";
-import { ZOTERO_SEARCH_OUTPUT, type ZoteroSearchOutput } from "./output-schemas.ts";
+import type { CallContext, ZoteroCredentials } from "./context.ts";
+import type { ZoteroSearchOutput } from "./output-schemas.ts";
 import type { PaperRecord } from "./types.ts";
 import {
 	USER_AGENT,
 	dedupeKeys,
-	formatPaperText,
 	normalizeDoi,
 	normalizePmcid,
 } from "./shared.ts";
@@ -18,11 +14,6 @@ export const ZOTERO_API_BASE = "https://api.zotero.org";
 export const ZOTERO_API_VERSION = "3";
 export const ZOTERO_MAX_LIMIT = 100;
 export const ZOTERO_DEFAULT_INDEX_CAP = 2000;
-
-export const DEFAULT_ZOTERO_API_KEY_ENV = "ZOTERO_API_KEY";
-export const DEFAULT_ZOTERO_USER_ID_ENV = "ZOTERO_USER_ID";
-export const DEFAULT_ZOTERO_LIBRARY_ENV = "ZOTERO_LIBRARY";
-export const DEFAULT_ZOTERO_GROUP_ID_ENV = "ZOTERO_GROUP_ID";
 
 export const ZOTERO_SEARCH_PARAMS = Type.Object({
 	query: Type.String({
@@ -38,11 +29,6 @@ export const ZOTERO_SEARCH_PARAMS = Type.Object({
 	),
 	item_type: Type.Optional(
 		Type.String({ description: "Filter by Zotero item type, e.g. journalArticle" }),
-	),
-	api_key: Type.Optional(
-		Type.String({
-			description: "Environment variable name containing a Zotero API key (defaults to ZOTERO_API_KEY when omitted).",
-		}),
 	),
 });
 
@@ -98,24 +84,6 @@ export async function zoteroFetch<T>(
 	}, { signal });
 }
 
-export function getZoteroApiKey(envVarName?: string): string | undefined {
-	const keyEnv = envVarName?.trim() || DEFAULT_ZOTERO_API_KEY_ENV;
-	return process.env[keyEnv]?.trim() || undefined;
-}
-
-export function getZoteroLibraryType(): "user" | "group" {
-	const value = process.env[DEFAULT_ZOTERO_LIBRARY_ENV]?.trim().toLowerCase();
-	return value === "group" ? "group" : "user";
-}
-
-export function getZoteroGroupId(): string | undefined {
-	return process.env[DEFAULT_ZOTERO_GROUP_ID_ENV]?.trim() || undefined;
-}
-
-export function getZoteroUserIdFromEnv(): string | undefined {
-	return process.env[DEFAULT_ZOTERO_USER_ID_ENV]?.trim() || undefined;
-}
-
 export type ZoteroLibrary = { type: "user" | "group"; id: string };
 
 function libraryPrefix(library: ZoteroLibrary): string {
@@ -139,19 +107,17 @@ export async function verifyZoteroAccess(apiKey: string, signal?: AbortSignal): 
 }
 
 export async function resolveZoteroContext(
-	apiKey: string,
+	{ apiKey, library, groupId, userId: configuredUserId }: ZoteroCredentials,
 	signal?: AbortSignal,
 ): Promise<{ apiKey: string; library: ZoteroLibrary; keyInfo: ZoteroKeyInfo }> {
 	const keyInfo = await verifyZoteroAccess(apiKey, signal);
-	const libraryType = getZoteroLibraryType();
-	if (libraryType === "group") {
-		const groupId = getZoteroGroupId();
+	if (library === "group") {
 		if (!groupId) {
 			throw new Error("ZOTERO_GROUP_ID is required when ZOTERO_LIBRARY=group");
 		}
 		return { apiKey, library: { type: "group", id: groupId }, keyInfo };
 	}
-	const userId = getZoteroUserIdFromEnv() ?? (keyInfo.userID ? String(keyInfo.userID) : undefined);
+	const userId = configuredUserId ?? (keyInfo.userID ? String(keyInfo.userID) : undefined);
 	if (!userId) {
 		throw new Error("Could not determine Zotero user ID; set ZOTERO_USER_ID");
 	}
@@ -360,19 +326,19 @@ export type ZoteroOwnershipResult = {
 };
 
 export async function prepareZoteroOwnership({
-	apiKey,
+	credentials,
 	cap,
 	signal,
 	onProgress,
 }: {
-	apiKey: string;
+	credentials: ZoteroCredentials;
 	cap?: number;
 	signal?: AbortSignal;
 	onProgress?: (info: { items: number; total?: number }) => void;
 }): Promise<ZoteroOwnershipResult> {
-	const ctx = await resolveZoteroContext(apiKey, signal);
+	const ctx = await resolveZoteroContext(credentials, signal);
 	const { items, total } = await fetchAllZoteroTopItems({
-		apiKey,
+		apiKey: ctx.apiKey,
 		library: ctx.library,
 		cap,
 		signal,
@@ -406,14 +372,12 @@ export type ZoteroSearchResult = Omit<ZoteroSearchOutput, "query">;
 
 export async function searchZotero(
 	params: ZoteroSearchParams,
-	signal?: AbortSignal,
-	onUpdate?: TextToolUpdate,
+	{ signal, onProgress, credentials }: CallContext = {},
 ): Promise<ZoteroSearchResult> {
-	const apiKey = getZoteroApiKey(params.api_key);
-	if (!apiKey) {
+	if (!credentials?.zotero) {
 		throw new Error("ZOTERO_API_KEY is not set; cannot search the Zotero library");
 	}
-	const ctx = await resolveZoteroContext(apiKey, signal);
+	const ctx = await resolveZoteroContext(credentials.zotero, signal);
 	const maxResults = Math.min(
 		ZOTERO_MAX_LIMIT,
 		Math.max(1, Math.floor(params.max_results ?? 25)),
@@ -425,39 +389,9 @@ export async function searchZotero(
 	if (params.item_type) url.searchParams.set("itemType", params.item_type);
 	url.searchParams.set("sort", "dateModified");
 	url.searchParams.set("direction", "desc");
-	emitProgress(onUpdate, `Searching Zotero library for: ${params.query}`);
-	const { data, response } = await zoteroFetch<ZoteroItem[]>(url.toString(), { apiKey }, signal);
+	onProgress?.(`Searching Zotero library for: ${params.query}`);
+	const { data, response } = await zoteroFetch<ZoteroItem[]>(url.toString(), { apiKey: ctx.apiKey }, signal);
 	const papers = data.map(zoteroItemToPaperRecord);
 	const total = Number(response.headers.get("Total-Results") ?? papers.length);
 	return { count: papers.length, papers, total };
-}
-
-export function createZoteroSearchTool() {
-	return {
-		...LITERATURE_TOOL_METADATA,
-		name: "zotero_search",
-		label: "Zotero Search",
-		description:
-			"Search your Zotero library for owned paper metadata and abstracts.",
-		parameters: ZOTERO_SEARCH_PARAMS,
-		outputSchema: ZOTERO_SEARCH_OUTPUT,
-		async execute(
-			_toolCallId: string,
-			params: ZoteroSearchParams,
-			signal?: AbortSignal,
-			onUpdate?: TextToolUpdate,
-		) {
-			const result = await searchZotero(params, signal, onUpdate);
-			const data: ZoteroSearchOutput = { ...result, query: params.query };
-			return evidenceResult(ZOTERO_SEARCH_OUTPUT, formatPaperText(result.papers), data, result, { signal });
-		},
-		renderResult(
-			result: Parameters<typeof renderProviderSearchResult>[1],
-			options: Parameters<typeof renderProviderSearchResult>[2],
-			theme: Parameters<typeof renderProviderSearchResult>[3],
-			context?: Parameters<typeof renderProviderSearchResult>[4],
-		) {
-			return renderProviderSearchResult("zotero", result, options, theme, context);
-		},
-	};
 }

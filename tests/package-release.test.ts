@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { createAgentSession, DefaultResourceLoader, SettingsManager, SessionManager, type AgentSession } from "@earendil-works/pi-coding-agent";
-import { LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
+import { LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
 
 const exec = promisify(execFile);
 const unpack = `
@@ -45,7 +45,7 @@ test("actual release tarball loads its extension and skill through Pi with host-
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     assert.equal(pkg.version, manifest.version);
     assert.deepEqual(pkg.peerDependencies, source.peerDependencies);
-    assert.deepEqual(pkg.pi.extensions, ["./src/index.ts"]);
+    assert.deepEqual(pkg.pi.extensions, ["./src/pi/index.ts"]);
     assert.deepEqual(pkg.pi.skills, ["./skills"]);
     assert.equal(pkg.dependencies, undefined, "Host modules must not be bundled as runtime dependencies");
     assert.ok((await readFile(join(root, "skills/literature/references/codemode-workflows.md"), "utf8")).includes("Promise.allSettled"));

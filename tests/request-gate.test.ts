@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import test from "node:test";
-import { createRequestGate, retryDelayMs } from "../src/request-gate.ts";
+import { createRequestGate, retryDelayMs } from "../src/core/request-gate.ts";
 
 function deferred() {
   let resolve!: () => void;

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ExtensionAPI, ExtensionContext, SessionEntry, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/index.ts";
-import { LITERATURE_ANNOTATIONS, LITERATURE_NAMESPACE, LITERATURE_REPORT_ANNOTATIONS, LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
+import { LITERATURE_ANNOTATIONS, LITERATURE_REPORT_ANNOTATIONS, LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
+import { LITERATURE_NAMESPACE } from "../src/pi/tool-metadata.ts";
 
 type Handler = (event: any, ctx: ExtensionContext) => unknown;
 

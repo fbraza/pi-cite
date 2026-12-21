@@ -1,13 +1,9 @@
-import { evidenceResult } from "./evidence-output.ts";
-import { LITERATURE_TOOL_METADATA } from "./tool-metadata.ts";
 import { Type, type Static } from "typebox";
-import { renderProviderSearchResult } from "./rendering.ts";
-import { emitProgress, type TextToolUpdate } from "./tool-output.ts";
-import { PUBMED_SEARCH_OUTPUT, type PubmedSearchOutput } from "./output-schemas.ts";
+import type { CallContext } from "./context.ts";
+import type { PubmedSearchOutput } from "./output-schemas.ts";
 import {
   fetchJson,
   fetchText,
-  formatPaperText,
   normalizeDoi,
   normalizePmcid,
   pickAll,
@@ -45,28 +41,12 @@ export const PUBMED_SEARCH_PARAMS = Type.Object({
       Type.Literal("first_author"),
     ]),
   ),
-  api_key: Type.Optional(
-    Type.String({
-      description: "Environment variable name containing an NCBI API key (defaults to NCBI_API_KEY when omitted)",
-    }),
-  ),
 });
 
 export type PubmedSearchParams = Static<typeof PUBMED_SEARCH_PARAMS>;
 
-export const DEFAULT_NCBI_API_KEY_ENV = "NCBI_API_KEY";
-
-export function getNcbiApiKey(envVarName?: string): string | undefined {
-  const keyEnv = envVarName?.trim() || DEFAULT_NCBI_API_KEY_ENV;
-  const apiKey = process.env[keyEnv]?.trim();
-  return apiKey || undefined;
-}
-
-export function addNcbiApiKeyParam(url: URL, envVarName?: string): boolean {
-  const apiKey = getNcbiApiKey(envVarName);
-  if (!apiKey) return false;
-  url.searchParams.set("api_key", apiKey);
-  return true;
+function addNcbiApiKey(url: URL, { credentials }: CallContext): void {
+  if (credentials?.ncbiApiKey) url.searchParams.set("api_key", credentials.ncbiApiKey);
 }
 
 export function normalizePubmedQuery(
@@ -180,7 +160,7 @@ export function parsePubmedArticles(xml: string): PaperRecord[] {
 
 export async function lookupPubmedIdentifiers(
   pmid: string,
-  signal?: AbortSignal,
+  context: CallContext = {},
 ): Promise<{ doi?: string; title?: string }> {
   const url = new URL(
     "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
@@ -188,8 +168,8 @@ export async function lookupPubmedIdentifiers(
   url.searchParams.set("db", "pubmed");
   url.searchParams.set("id", pmid);
   url.searchParams.set("retmode", "xml");
-  addNcbiApiKeyParam(url);
-  const xml = await fetchText(url.toString(), signal);
+  addNcbiApiKey(url, context);
+  const xml = await fetchText(url.toString(), context.signal);
   const article = parsePubmedArticles(xml)[0];
   return { doi: article?.doi, title: article?.title };
 }
@@ -217,9 +197,9 @@ function esearchIds(reply: ESearchResponse): string[] {
 
 export async function searchPubmed(
   params: PubmedSearchParams,
-  signal?: AbortSignal,
-  onUpdate?: TextToolUpdate,
+  context: CallContext = {},
 ): Promise<PubmedSearchResult> {
+  const { signal, onProgress } = context;
   const maxResults = Math.min(
     200,
     Math.max(1, Math.floor(params.max_results ?? 20)),
@@ -238,8 +218,8 @@ export async function searchPubmed(
   esearchUrl.searchParams.set("retmax", String(maxResults));
   esearchUrl.searchParams.set("sort", params.sort ?? "relevance");
   esearchUrl.searchParams.set("term", query);
-  addNcbiApiKeyParam(esearchUrl, params.api_key);
-  emitProgress(onUpdate, `Searching PubMed for: ${params.query}`);
+  addNcbiApiKey(esearchUrl, context);
+  onProgress?.(`Searching PubMed for: ${params.query}`);
   const esearch = await fetchJson<ESearchResponse>(esearchUrl.toString(), signal);
   const ids = esearchIds(esearch);
   // The effective query (with filters) is reported even when nothing matched.
@@ -258,8 +238,7 @@ export async function searchPubmed(
   const papers: PaperRecord[] = [];
   for (let start = 0; start < ids.length; start += batchSize) {
     const batch = ids.slice(start, start + batchSize);
-    emitProgress(
-      onUpdate,
+    onProgress?.(
       `Searching PubMed... found ${ids.length} PMIDs, fetching abstracts ${start + 1}-${Math.min(start + batch.length, ids.length)}...`,
     );
     const efetchUrl = new URL(
@@ -268,7 +247,7 @@ export async function searchPubmed(
     efetchUrl.searchParams.set("db", "pubmed");
     efetchUrl.searchParams.set("retmode", "xml");
     efetchUrl.searchParams.set("id", batch.join(","));
-    addNcbiApiKeyParam(efetchUrl, params.api_key);
+    addNcbiApiKey(efetchUrl, context);
     const xml = await fetchText(efetchUrl.toString(), signal);
     papers.push(...parsePubmedArticles(xml));
   }
@@ -277,34 +256,5 @@ export async function searchPubmed(
     papers,
     query,
     total: Number(esearch.esearchresult?.count ?? papers.length),
-  };
-}
-
-export function createPubmedSearchTool() {
-  return {
-    ...LITERATURE_TOOL_METADATA,
-    name: "pubmed_search",
-    label: "PubMed Search",
-    description:
-      "Search PubMed for paper metadata and optional abstracts.",
-    parameters: PUBMED_SEARCH_PARAMS,
-    outputSchema: PUBMED_SEARCH_OUTPUT,
-    async execute(
-      _toolCallId: string,
-      params: PubmedSearchParams,
-      signal?: AbortSignal,
-      onUpdate?: TextToolUpdate,
-    ) {
-      const result = await searchPubmed(params, signal, onUpdate);
-      return evidenceResult(PUBMED_SEARCH_OUTPUT, formatPaperText(result.papers), result, result, { signal });
-    },
-    renderResult(
-      result: Parameters<typeof renderProviderSearchResult>[1],
-      options: Parameters<typeof renderProviderSearchResult>[2],
-      theme: Parameters<typeof renderProviderSearchResult>[3],
-      context?: Parameters<typeof renderProviderSearchResult>[4],
-    ) {
-      return renderProviderSearchResult("pubmed", result, options, theme, context);
-    },
   };
 }

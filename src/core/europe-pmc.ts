@@ -1,16 +1,8 @@
 import { createRequestGate, retryDelayMs } from "./request-gate.ts";
-import { evidenceResult } from "./evidence-output.ts";
-import { LITERATURE_TOOL_METADATA } from "./tool-metadata.ts";
-import { renderEuropePmcFulltextResult } from "./rendering.ts";
 import { Type, type Static } from "typebox";
+import type { CallContext } from "./context.ts";
 import { sliceSafe } from "./shared.ts";
 import {
-  emitProgress,
-  type TextToolUpdate,
-} from "./tool-output.ts";
-
-import {
-  EUROPE_PMC_OUTPUT,
   EUROPE_PMC_SECTIONS,
   EUROPE_PMC_SECTION_SCHEMA,
   type EuropePmcSection,
@@ -630,8 +622,7 @@ function selectAndBoundSections(
 
 export async function fetchEuropePmcFulltext(
   params: EuropePmcFulltextParams,
-  signal?: AbortSignal,
-  onUpdate?: TextToolUpdate,
+  { signal, onProgress }: CallContext = {},
 ): Promise<EuropePmcResult> {
   params = parseEuropePmcInput(params);
   const identifier = normalizeEuropePmcIdentifier(params.identifier);
@@ -645,10 +636,7 @@ export async function fetchEuropePmcFulltext(
   searchUrl.searchParams.set("format", "json");
   searchUrl.searchParams.set("pageSize", String(SEARCH_PAGE_SIZE));
 
-  emitProgress(
-    onUpdate,
-    `Resolving Europe PMC paper: ${identifier.normalized}`,
-  );
+  onProgress?.(`Resolving Europe PMC paper: ${identifier.normalized}`);
   const notFound = Symbol("not_found");
   const payload: unknown = await europePmcRequests.run(async () => {
     const response = await providerFetch(searchUrl.toString(), signal, "search");
@@ -719,10 +707,7 @@ export async function fetchEuropePmcFulltext(
     return unavailable("no_pmcid", identifier, searchUrl.toString(), record);
 
   const fullTextUrl = `${EUROPE_PMC_API}/${pmcid}/fullTextXML`;
-  emitProgress(
-    onUpdate,
-    `Retrieving Europe PMC open-access full text: ${pmcid}`,
-  );
+  onProgress?.(`Retrieving Europe PMC open-access full text: ${pmcid}`);
   const raw = await europePmcRequests.run(async () => {
     const response = await providerFetch(fullTextUrl, signal, "full-text");
     if (response.status === 404) {
@@ -777,35 +762,6 @@ export async function fetchEuropePmcFulltext(
       europe_pmc: `https://europepmc.org/article/${encodeURIComponent(asString(record.source) ?? "PMC")}/${encodeURIComponent(asString(record.id) ?? asString(record.extId) ?? pmcid)}`,
       doi: doi ? `https://doi.org/${doi}` : undefined,
       pmc: `https://europepmc.org/articles/${pmcid}`,
-    },
-  };
-}
-
-export function createEuropePmcFulltextTool() {
-  return {
-    ...LITERATURE_TOOL_METADATA,
-    name: "europe_pmc_fulltext",
-    label: "Europe PMC Full Text",
-    description:
-      "Retrieve bounded Europe PMC open-access excerpts by DOI, PMID, or PMCID, with provenance and availability.",
-    parameters: EUROPE_PMC_FULLTEXT_PARAMS,
-    outputSchema: EUROPE_PMC_OUTPUT,
-    async execute(
-      _toolCallId: string,
-      params: EuropePmcFulltextParams,
-      signal?: AbortSignal,
-      onUpdate?: TextToolUpdate,
-    ) {
-      const result = await fetchEuropePmcFulltext(params, signal, onUpdate);
-      return evidenceResult(EUROPE_PMC_OUTPUT, JSON.stringify(result, null, 2), result, result, { signal });
-    },
-    renderResult(
-      result: Parameters<typeof renderEuropePmcFulltextResult>[0],
-      options: Parameters<typeof renderEuropePmcFulltextResult>[1],
-      theme: Parameters<typeof renderEuropePmcFulltextResult>[2],
-      context?: Parameters<typeof renderEuropePmcFulltextResult>[3],
-    ) {
-      return renderEuropePmcFulltextResult(result, options, theme, context);
     },
   };
 }

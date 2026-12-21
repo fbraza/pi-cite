@@ -9,11 +9,9 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { ToolCall } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth, type TUI } from "@earendil-works/pi-tui";
-import literatureToolsExtension from "../src/index.ts";
-import { createEuropePmcFulltextTool, type EuropePmcFulltextParams } from "../src/europe-pmc.ts";
-import { createLiteratureSearchTool } from "../src/literature-search.ts";
-import { createPubmedSearchTool } from "../src/pubmed.ts";
-import { createZoteroSearchTool } from "../src/zotero.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
+import { createEuropePmcFulltextTool, createLiteratureSearchTool, createPubmedSearchTool, createZoteroSearchTool } from "../src/pi/tools.ts";
+import type { EuropePmcFulltextParams } from "../src/core/europe-pmc.ts";
 
 const factories = [createPubmedSearchTool, createZoteroSearchTool, createLiteratureSearchTool, createEuropePmcFulltextTool];
 

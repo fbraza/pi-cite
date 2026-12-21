@@ -1,25 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import literatureToolsExtension from "../src/index.ts";
-import { createLiteratureSearchTool } from "../src/literature-search.ts";
-import { createPubmedSearchTool } from "../src/pubmed.ts";
-import {
-	compactPaperForDisplay,
-	formatFoundLine,
-	formatPaperPreviewLine,
-	paperIdentifier,
-	sourceLabel,
-	truncateText,
-} from "../src/rendering.ts";
-import { createZoteroSearchTool } from "../src/zotero.ts";
-import {
-	buildZoteroOwnershipIndex,
-	markPapersWithZoteroOwnership,
-	zoteroItemToPaperRecord,
-} from "../src/zotero.ts";
-import { dedupeKeys, doiToUrl, normalizePmcid, pmcidToUrl } from "../src/shared.ts";
-import type { PaperRecord } from "../src/types.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
+import { createLiteratureSearchTool, createPubmedSearchTool, createZoteroSearchTool } from "../src/pi/tools.ts";
+import { compactPaperForDisplay, paperIdentifier, sourceLabel } from "../src/core/search-display.ts";
+import { formatFoundLine, formatPaperPreviewLine, truncateText } from "../src/pi/rendering.ts";
+import { buildZoteroOwnershipIndex, markPapersWithZoteroOwnership, zoteroItemToPaperRecord } from "../src/core/zotero.ts";
+import { dedupeKeys, doiToUrl, normalizePmcid, pmcidToUrl } from "../src/core/shared.ts";
+import type { PaperRecord } from "../src/core/types.ts";
 
 const originalFetch = globalThis.fetch;
 const originalNcbiApiKey = process.env.NCBI_API_KEY;

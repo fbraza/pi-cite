@@ -1,6 +1,6 @@
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
 import type { Static, TSchema } from "typebox";
-import { Value } from "typebox/value";
+import { checkedData } from "../core/checked-data.ts";
 
 export type TextToolBlock = {
 	type: "text";
@@ -39,14 +39,9 @@ export function structuredResult<TOutput extends TSchema, TDetails extends Recor
 	data: Static<TOutput>,
 	details: TDetails,
 ): StructuredToolPayload<Static<TOutput>, TDetails> {
-	// Omit optional undefined fields without changing the provider's data or UI details.
-	const structuredContent: unknown = JSON.parse(JSON.stringify(data));
-	if (!Value.Check(schema, structuredContent)) {
-		throw new Error("Tool returned data that does not match its output schema");
-	}
 	return {
 		...textResult(text, details),
-		structuredContent,
+		structuredContent: checkedData(schema, data),
 	};
 }
 

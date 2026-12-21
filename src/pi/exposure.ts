@@ -13,7 +13,7 @@
 import type { ExtensionAPI, ExtensionContext, ToolDefinition, ToolExposure } from "@earendil-works/pi-coding-agent";
 import { Type, type Static, type TSchema } from "typebox";
 import { Value } from "typebox/value";
-import { LITERATURE_TOOL_NAMES, type LiteratureToolName } from "./tool-metadata.ts";
+import { LITERATURE_TOOL_NAMES, type LiteratureToolName } from "../core/tool-metadata.ts";
 
 const STATE_ENTRY = "pi-cite-exposure";
 const preferenceSchema = Type.Enum(["auto", "enabled", "disabled"]);

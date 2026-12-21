@@ -1,8 +1,14 @@
 import type { Theme, ThemeColor, ToolRenderers, ToolRenderResultOptions } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
-import type { PaperRecord } from "./types.ts";
+import type { EuropePmcResult, EuropePmcUnavailableReason } from "../core/output-schemas.ts";
+import {
+  compactPaperForDisplay,
+  type CompactPaperForDisplay,
+  type LiteratureSearchDisplayEvent,
+  type ProviderName,
+} from "../core/search-display.ts";
+import type { PaperRecord } from "../core/types.ts";
 import type { ModelOutputDetails } from "./evidence-output.ts";
-import type { EuropePmcResult, EuropePmcUnavailableReason } from "./output-schemas.ts";
 
 export const MAX_STREAMED_PAPERS_PER_QUERY = 5;
 export const MAX_EXPANDED_PAPER_PREVIEW = 5;
@@ -10,58 +16,6 @@ export const MAX_EXPANDED_FULLTEXT_SECTIONS = 5;
 export const MAX_FULLTEXT_PREVIEW_COLUMNS = 320;
 
 type ThemeLike = Partial<Pick<Theme, "fg" | "bold">>;
-
-export type CompactPaperForDisplay = {
-  first_author: string;
-  title: string;
-  id: string;
-  source: string;
-  year?: number;
-  journal?: string;
-};
-
-export type ProviderName = "pubmed" | "zotero";
-
-export type LiteratureSearchDisplayEvent =
-  | { phase: "start" }
-  | {
-      phase: "query_start";
-      provider: ProviderName;
-      query_index: number;
-      query: string;
-    }
-  | {
-      phase: "query_results";
-      provider: ProviderName;
-      query_index: number;
-      query: string;
-      count: number;
-    }
-  | {
-      phase: "query_error";
-      provider: ProviderName;
-      query_index: number;
-      query: string;
-      error: string;
-    }
-  | { phase: "zotero_start" }
-  | { phase: "zotero_progress"; library_items: number; total?: number }
-  | {
-      phase: "zotero_results";
-      library_items: number;
-      matched: number;
-      total_candidates: number;
-    }
-  | { phase: "dedupe" }
-  | { phase: "complete"; count: number };
-
-export type LiteratureSearchDisplaySearch = {
-  provider: ProviderName;
-  query_index: number;
-  query: string;
-  count: number;
-  papers: CompactPaperForDisplay[];
-};
 
 // Derive the relevant context fields from Pi's exported renderer contract.
 // ToolRenderContext itself is not exported by Pi v1.0.1's package root.
@@ -139,63 +93,6 @@ export function padText(value: unknown, width: number): string {
   const columns = Math.max(0, Math.floor(width));
   const text = truncateText(value, columns);
   return text + " ".repeat(Math.max(0, columns - visibleWidth(text)));
-}
-
-function authorSurname(author: string): string {
-  const cleaned = author.trim();
-  if (!cleaned) return "Unknown";
-  const parts = cleaned.split(/\s+/);
-  return parts.length > 1 ? parts[parts.length - 1] : cleaned;
-}
-
-export function firstAuthor(paper: PaperRecord): string {
-  const authors = paper.authors ?? [];
-  if (authors.length === 0) return "Unknown";
-  return authorSurname(authors[0]);
-}
-
-export function authorRange(paper: PaperRecord): string {
-  const authors = paper.authors ?? [];
-  if (authors.length === 0) return "Unknown";
-  if (authors.length === 1) return authorSurname(authors[0]);
-  return `${authorSurname(authors[0])}→${authorSurname(authors[authors.length - 1])}`;
-}
-
-export function paperIdentifier(paper: PaperRecord): string {
-  if (paper.doi) return `DOI:${paper.doi}`;
-  if (paper.pmid) return `PMID:${paper.pmid}`;
-  if (paper.pmcid) return `PMCID:${paper.pmcid}`;
-  if (paper.zotero_key) return `Zotero:${paper.zotero_key}`;
-  return "—";
-}
-
-export function sourceLabel(paper: PaperRecord): string {
-  const sources = new Set(
-    [
-      ...(paper.sources ?? []),
-      ...(paper.source ? paper.source.split(";") : []),
-    ]
-      .map((source) => source.trim())
-      .filter(Boolean),
-  );
-  if (sources.has("zotero")) return "ZT";
-  if (sources.has("pubmed")) return "PM";
-  return "—";
-}
-
-export function compactPaperForDisplay(paper: PaperRecord): CompactPaperForDisplay {
-  return {
-    first_author: firstAuthor(paper),
-    title: paper.title,
-    id: paperIdentifier(paper),
-    source: sourceLabel(paper),
-    year: paper.year,
-    journal: paper.journal,
-  };
-}
-
-export function compactPapersForDisplay(papers: PaperRecord[]): CompactPaperForDisplay[] {
-  return papers.map(compactPaperForDisplay);
 }
 
 function providerLabel(provider: ProviderName): string {

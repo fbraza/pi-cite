@@ -1,9 +1,4 @@
-import type { ToolAnnotations, ToolNamespace } from "@earendil-works/pi-coding-agent";
-
-export const LITERATURE_TOOL_NAMES = [
-  "literature_search", "pubmed_search", "zotero_search", "europe_pmc_fulltext", "literature_report",
-] as const;
-export type LiteratureToolName = (typeof LITERATURE_TOOL_NAMES)[number];
+import type { ToolNamespace } from "@earendil-works/pi-coding-agent";
 
 export const LITERATURE_NAMESPACE: ToolNamespace = {
   name: "literature",
@@ -19,24 +14,4 @@ export const LITERATURE_NAMESPACE: ToolNamespace = {
     "Print only the evidence needed for the current task; codemode does not send unprinted data to the model.",
     "literature_report writes the review's report files to output_dir from screened papers (inline, or papers_path to a saved JSON such as search_results.json). Preclinical mode extracts experiments unless you pass curated ones.",
   ].join("\n"),
-};
-
-export const LITERATURE_ANNOTATIONS: ToolAnnotations = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: true,
-};
-
-/** literature_report writes only its own report files into output_dir and never reaches the network. */
-export const LITERATURE_REPORT_ANNOTATIONS: ToolAnnotations = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-
-export const LITERATURE_TOOL_METADATA = {
-  namespace: LITERATURE_NAMESPACE,
-  annotations: LITERATURE_ANNOTATIONS,
 };

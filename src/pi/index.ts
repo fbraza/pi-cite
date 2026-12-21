@@ -1,10 +1,12 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createEuropePmcFulltextTool } from "./europe-pmc.ts";
-import { createLiteratureSearchTool } from "./literature-search.ts";
-import { createPubmedSearchTool } from "./pubmed.ts";
-import { createLiteratureReportTool } from "./report-tool.ts";
-import { createZoteroSearchTool } from "./zotero.ts";
 import { manageLiteratureTool, registerAutomaticExposure } from "./exposure.ts";
+import {
+  createEuropePmcFulltextTool,
+  createLiteratureReportTool,
+  createLiteratureSearchTool,
+  createPubmedSearchTool,
+  createZoteroSearchTool,
+} from "./tools.ts";
 
 export default function literatureToolsExtension(pi: ExtensionAPI) {
   const tools = [

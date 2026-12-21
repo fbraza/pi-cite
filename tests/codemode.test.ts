@@ -11,7 +11,7 @@ import {
   SettingsManager,
   type ExtensionContext, type ToolCallEvent, type ToolResultEvent, type ToolExecutionUpdateEvent, type ToolExecutionEndEvent,
 } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/index.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
 
 const code = `
       const pubmed = await tools.pubmed_search({ query: "example", fetch_abstracts: false });

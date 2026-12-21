@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-	createEuropePmcFulltextTool,
-	fetchEuropePmcFulltext,
-	normalizeEuropePmcIdentifier,
-} from "../src/europe-pmc.ts";
+import { createEuropePmcFulltextTool } from "../src/pi/tools.ts";
+import { fetchEuropePmcFulltext, normalizeEuropePmcIdentifier } from "../src/core/europe-pmc.ts";
 
 const originalFetch = globalThis.fetch;
 const record = {
@@ -129,7 +126,7 @@ test("Europe PMC extracts requested nested scientific sections and provenance", 
 			identifier: "PMID:12345",
 			sections: ["methods", "discussion", "methods"],
 		},
-		controller.signal,
+		{ signal: controller.signal },
 	);
 	assert.equal(result.status, "full_text");
 	if (result.status !== "full_text") throw new Error("Expected full text");
