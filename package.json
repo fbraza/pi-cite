@@ -22,7 +22,7 @@
   ],
   "pi": {
     "extensions": [
-      "./src/index.ts"
+      "./src/pi/index.ts"
     ],
     "skills": [
       "./skills"

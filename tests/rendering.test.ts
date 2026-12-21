@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Text, stripTerminalSequences, visibleWidth, type Component } from "@earendil-works/pi-tui";
-import { createEuropePmcFulltextTool } from "../src/europe-pmc.ts";
-import { createLiteratureSearchTool } from "../src/literature-search.ts";
-import { createPubmedSearchTool } from "../src/pubmed.ts";
-import { createZoteroSearchTool } from "../src/zotero.ts";
-import {
-  formatFoundLine, padText, paperIdentifier, truncateText,
-  renderEuropePmcFulltextResult, renderLiteratureSearchResult, renderProviderSearchResult,
-  MAX_EXPANDED_FULLTEXT_SECTIONS, MAX_FULLTEXT_PREVIEW_COLUMNS,
-} from "../src/rendering.ts";
-import type { EuropePmcFulltextResult, EuropePmcUnavailableResult, EuropePmcUnavailableReason } from "../src/output-schemas.ts";
+import { createEuropePmcFulltextTool, createLiteratureSearchTool, createPubmedSearchTool, createZoteroSearchTool } from "../src/pi/tools.ts";
+import { formatFoundLine, padText, truncateText, renderEuropePmcFulltextResult, renderLiteratureSearchResult, renderProviderSearchResult, MAX_EXPANDED_FULLTEXT_SECTIONS, MAX_FULLTEXT_PREVIEW_COLUMNS } from "../src/pi/rendering.ts";
+import { paperIdentifier } from "../src/core/search-display.ts";
+import type { EuropePmcFulltextResult, EuropePmcUnavailableResult, EuropePmcUnavailableReason } from "../src/core/output-schemas.ts";
 
 const collapsed = { expanded: false, isPartial: false };
 const expanded = { expanded: true, isPartial: false };

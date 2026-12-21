@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import test from "node:test";
-import { sleep } from "../src/shared.ts";
+import { sleep } from "../src/core/shared.ts";
 
 test("sleep without a signal resolves only after its delay", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

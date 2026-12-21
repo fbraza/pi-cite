@@ -7,8 +7,8 @@ import {
   createAgentSession, createCodemodeExtension, DefaultResourceLoader, SessionManager, SettingsManager,
   type BeforeAgentStartEvent, type ExtensionContext, type CreateAgentSessionOptions,
 } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/index.ts";
-import { LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
+import { LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
 
 type Options = Pick<CreateAgentSessionOptions, "tools" | "excludeTools" | "noTools" | "sessionManager"> & {
   codemode?: "on" | "only" | false;

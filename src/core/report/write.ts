@@ -1,18 +1,14 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+import { isAbsolute, join, resolve } from "node:path";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import {
   EXPERIMENT_SCHEMA,
-  LITERATURE_REPORT_OUTPUT,
   REPORT_PAPER_SCHEMA,
   type LiteratureReportOutput,
-} from "./output-schemas.ts";
-import { buildReport } from "./report/report.ts";
-import type { Experiment, ReportPaper } from "./report/types.ts";
-import { LITERATURE_NAMESPACE, LITERATURE_REPORT_ANNOTATIONS } from "./tool-metadata.ts";
-import { structuredResult } from "./tool-output.ts";
+} from "../output-schemas.ts";
+import { buildReport } from "./report.ts";
+import type { Experiment, ReportPaper } from "./types.ts";
 
 export const LITERATURE_REPORT_PARAMS = Type.Object({
   output_dir: Type.String({
@@ -41,11 +37,14 @@ export type LiteratureReportParams = Static<typeof LITERATURE_REPORT_PARAMS>;
 const PAPERS = Type.Array(REPORT_PAPER_SCHEMA);
 
 /** Models sometimes prefix paths with @, as in file mentions. */
-function resolvePath(cwd: string, path: string): string {
-  return resolve(cwd, path.startsWith("@") ? path.slice(1) : path);
+function resolvePath(cwd: string | undefined, path: string): string {
+  const plain = path.startsWith("@") ? path.slice(1) : path;
+  if (cwd !== undefined) return resolve(cwd, plain);
+  if (!isAbsolute(plain)) throw new Error(`Give an absolute path: ${plain} has no working directory to resolve from`);
+  return resolve(plain);
 }
 
-async function loadPapers(params: LiteratureReportParams, cwd: string): Promise<ReportPaper[]> {
+async function loadPapers(params: LiteratureReportParams, cwd: string | undefined): Promise<ReportPaper[]> {
   if ((params.papers === undefined) === (params.papers_path === undefined)) {
     throw new Error("Give exactly one of papers or papers_path");
   }
@@ -64,11 +63,18 @@ async function loadPapers(params: LiteratureReportParams, cwd: string): Promise<
   return papers as ReportPaper[];
 }
 
+export type WriteReportContext = {
+  /** Folder that relative paths resolve from; without one, paths must be absolute. */
+  cwd?: string;
+  signal?: AbortSignal;
+  /** Wraps each file's write, for hosts that queue writes to one path. */
+  withFile?: (path: string, write: () => Promise<void>) => Promise<void>;
+};
+
 /** Build every file first, so invalid input (such as missing evidence_source) writes nothing. */
 export async function writeLiteratureReport(
   params: LiteratureReportParams,
-  cwd: string,
-  signal?: AbortSignal,
+  { cwd, signal, withFile = (_path, write) => write() }: WriteReportContext,
 ): Promise<LiteratureReportOutput> {
   const papers = await loadPapers(params, cwd);
   const report = buildReport({
@@ -85,7 +91,7 @@ export async function writeLiteratureReport(
   for (const [name, content] of Object.entries(report.files)) {
     if (content === undefined) continue;
     const path = join(outputDir, name);
-    await withFileMutationQueue(path, () => writeFile(path, content, { encoding: "utf8", signal }));
+    await withFile(path, () => writeFile(path, content, { encoding: "utf8", signal }));
     files[name] = path;
   }
   return {
@@ -94,28 +100,5 @@ export async function writeLiteratureReport(
     rows: report.rows,
     synthesis: report.synthesis,
     ...(report.extraction ? { extraction: report.extraction } : {}),
-  };
-}
-
-export function createLiteratureReportTool() {
-  return {
-    namespace: LITERATURE_NAMESPACE,
-    annotations: LITERATURE_REPORT_ANNOTATIONS,
-    name: "literature_report",
-    label: "Literature Report",
-    description:
-      "Write the literature report for screened papers to a review folder: narrative summary (literature_report.md), per-paper summary table (Markdown and paper_summary_table.csv), analysis_object.json and, in preclinical mode, experiment_extraction.csv.",
-    parameters: LITERATURE_REPORT_PARAMS,
-    outputSchema: LITERATURE_REPORT_OUTPUT,
-    async execute(
-      _toolCallId: string,
-      params: LiteratureReportParams,
-      signal: AbortSignal | undefined,
-      _onUpdate: unknown,
-      ctx: { cwd: string },
-    ) {
-      const result = await writeLiteratureReport(params, ctx.cwd, signal);
-      return structuredResult(LITERATURE_REPORT_OUTPUT, JSON.stringify(result, null, 2), result, {});
-    },
   };
 }

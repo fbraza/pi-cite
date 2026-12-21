@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { Type } from "typebox";
-import { evidenceResult, MAX_MODEL_OUTPUT_BYTES, writeEvidenceArtifact } from "../src/evidence-output.ts";
-import { LITERATURE_SEARCH_OUTPUT, PUBMED_SEARCH_OUTPUT, EUROPE_PMC_OUTPUT, ZOTERO_SEARCH_OUTPUT } from "../src/output-schemas.ts";
+import { evidenceResult, MAX_MODEL_OUTPUT_BYTES, writeEvidenceArtifact } from "../src/pi/evidence-output.ts";
+import { LITERATURE_SEARCH_OUTPUT, PUBMED_SEARCH_OUTPUT, EUROPE_PMC_OUTPUT, ZOTERO_SEARCH_OUTPUT } from "../src/core/output-schemas.ts";
 
 async function withDirectory(run: (directory: string) => Promise<void>) {
   const directory = await fs.mkdtemp(join(tmpdir(), "pi-cite-output-test-"));

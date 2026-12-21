@@ -1,19 +1,15 @@
-import { evidenceResult } from "./evidence-output.ts";
-import { LITERATURE_TOOL_METADATA } from "./tool-metadata.ts";
 import { Type, type Static } from "typebox";
+import type { CallContext } from "./context.ts";
 import { searchPubmed } from "./pubmed.ts";
 import {
   compactPapersForDisplay,
-  renderLiteratureSearchResult,
   type LiteratureSearchDisplayEvent,
   type LiteratureSearchDisplaySearch,
-} from "./rendering.ts";
-import { formatPaperText, normalizeDoi, unique, dedupeKeys } from "./shared.ts";
-import { emitProgress, type TextToolUpdate } from "./tool-output.ts";
-import { LITERATURE_SEARCH_OUTPUT, type LiteratureSearchOutput } from "./output-schemas.ts";
+} from "./search-display.ts";
+import { normalizeDoi, unique, dedupeKeys } from "./shared.ts";
+import type { LiteratureSearchOutput } from "./output-schemas.ts";
 import type { PaperRecord } from "./types.ts";
 import {
-	getZoteroApiKey,
 	markPapersWithZoteroOwnership,
 	prepareZoteroOwnership,
 	ZOTERO_DEFAULT_INDEX_CAP,
@@ -118,8 +114,7 @@ export function dedupeLiteraturePapers(papers: PaperRecord[]): PaperRecord[] {
 
 export async function searchLiterature(
   params: LiteratureSearchParams,
-  signal?: AbortSignal,
-  onUpdate?: TextToolUpdate,
+  { signal, onProgress, credentials }: CallContext = {},
 ): Promise<LiteratureSearchResult> {
   const maxResults = Math.min(
     200,
@@ -129,7 +124,7 @@ export async function searchLiterature(
   const events: LiteratureSearchDisplayEvent[] = [{ phase: "start" }];
   const searches: LiteratureSearchDisplaySearch[] = [];
   const emitEvent = (text: string) => {
-    emitProgress(onUpdate, text, { events: [...events] });
+    onProgress?.(text, { events: [...events] });
   };
 
   events.push({
@@ -149,8 +144,7 @@ export async function searchLiterature(
       publication_types: params.publication_types,
       fetch_abstracts: params.fetch_abstracts,
     },
-    signal,
-    undefined,
+    { signal, credentials },
   );
 
   const pubmedDisplayPapers = compactPapersForDisplay(pubmed.papers);
@@ -186,15 +180,15 @@ export async function searchLiterature(
 
   // Zotero ownership check: when an API key is configured and PubMed returned
   // candidates, scan the user's library and flag which candidates they already
-  // own. The library JSON is consumed inside the extension; only the resulting
+  // own. The library JSON is consumed here; only the resulting
   // in_zotero flag reaches the agent's context.
-  const zoteroApiKey = getZoteroApiKey();
-  if (zoteroApiKey && papers.length > 0) {
+  const zoteroCredentials = credentials?.zotero;
+  if (zoteroCredentials && papers.length > 0) {
     try {
       events.push({ phase: "zotero_start" });
       emitEvent("Checking your Zotero library...");
       const ownership = await prepareZoteroOwnership({
-        apiKey: zoteroApiKey,
+        credentials: zoteroCredentials,
         cap: ZOTERO_DEFAULT_INDEX_CAP,
         signal,
         onProgress: ({ items, total }) => {
@@ -237,7 +231,7 @@ export async function searchLiterature(
       });
       emitEvent("Zotero check failed; continuing without ownership flags.");
     }
-  } else if (zoteroApiKey) {
+  } else if (zoteroCredentials) {
     providers.zotero = { searched: false, reason: "No PubMed candidates to check" };
   }
 
@@ -258,39 +252,5 @@ export async function searchLiterature(
     providers,
     searches,
     events,
-  };
-}
-
-export function createLiteratureSearchTool() {
-  return {
-    ...LITERATURE_TOOL_METADATA,
-    name: "literature_search",
-    label: "Literature Search",
-    description:
-      "Search PubMed and, when configured, flag papers already in Zotero. Accepts PubMed query syntax.",
-    parameters: LITERATURE_SEARCH_PARAMS,
-    outputSchema: LITERATURE_SEARCH_OUTPUT,
-    async execute(
-      _toolCallId: string,
-      params: LiteratureSearchParams,
-      signal?: AbortSignal,
-      onUpdate?: TextToolUpdate,
-    ) {
-      const result = await searchLiterature(params, signal, onUpdate);
-      const data: LiteratureSearchOutput = {
-        count: result.count,
-        papers: result.papers,
-        providers: result.providers,
-      };
-      return evidenceResult(LITERATURE_SEARCH_OUTPUT, formatPaperText(result.papers), data, result, { signal });
-    },
-    renderResult(
-      result: Parameters<typeof renderLiteratureSearchResult>[0],
-      options: Parameters<typeof renderLiteratureSearchResult>[1],
-      theme: Parameters<typeof renderLiteratureSearchResult>[2],
-      context?: Parameters<typeof renderLiteratureSearchResult>[3],
-    ) {
-      return renderLiteratureSearchResult(result, options, theme, context);
-    },
   };
 }

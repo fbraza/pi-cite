@@ -62,6 +62,8 @@ Large direct results provide evidence previews and a path to complete JSON. Foll
 
 ## Development
 
+`src/core/` holds the tools themselves and depends on no host; `src/pi/` adapts them to Pi. Tests enforce that core never imports Pi or reads the environment.
+
 ```bash
 npm ci
 npm test

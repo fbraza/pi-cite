@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createAgentSession, createCodemodeExtension, DefaultResourceLoader, SessionManager, SettingsManager, createReadTool, type AgentSession } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/index.ts";
-import { LITERATURE_TOOL_NAMES } from "../src/tool-metadata.ts";
-import { MAX_MODEL_OUTPUT_BYTES } from "../src/evidence-output.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
+import { LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
+import { MAX_MODEL_OUTPUT_BYTES } from "../src/pi/evidence-output.ts";
 
 const abstract = "Complete immune findings 🧪 界. ".repeat(3000);
 const xml = `<PubmedArticle><MedlineCitation><PMID>123</PMID><Article><ArticleTitle>Evidence paper</ArticleTitle><Abstract><AbstractText>${abstract}</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle>`;

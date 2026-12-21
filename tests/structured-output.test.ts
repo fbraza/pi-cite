@@ -3,12 +3,9 @@ import test from "node:test";
 import { Type, type TSchema } from "typebox";
 import { Value } from "typebox/value";
 
-import { createEuropePmcFulltextTool } from "../src/europe-pmc.ts";
-import { createLiteratureSearchTool } from "../src/literature-search.ts";
-import { createPubmedSearchTool } from "../src/pubmed.ts";
-import { createZoteroSearchTool } from "../src/zotero.ts";
-import { PAPER_RECORD_SCHEMA } from "../src/output-schemas.ts";
-import { emitProgress, structuredResult, type TextToolPayload } from "../src/tool-output.ts";
+import { createEuropePmcFulltextTool, createLiteratureSearchTool, createPubmedSearchTool, createZoteroSearchTool } from "../src/pi/tools.ts";
+import { PAPER_RECORD_SCHEMA } from "../src/core/output-schemas.ts";
+import { emitProgress, structuredResult, type TextToolPayload } from "../src/pi/tool-output.ts";
 
 const originalFetch = globalThis.fetch;
 const envNames = ["NCBI_API_KEY", "ZOTERO_API_KEY", "ZOTERO_USER_ID"] as const;

@@ -7,7 +7,7 @@ import {
   createAgentSession, createCodemodeExtension, DefaultResourceLoader, SessionManager, SettingsManager,
   type AgentSession, type ToolExecutionEndEvent,
 } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/index.ts";
+import literatureToolsExtension from "../src/pi/index.ts";
 
 // Abort only after the actual nested HTTP operation starts, not after a guessed VM startup delay.
 test("real codemode propagates cancellation, preserves partial output, and releases the provider lane", { timeout: 30_000 }, async () => {
