@@ -69,13 +69,6 @@ export function firstAuthor(paper: PaperRecord): string {
   return authorSurname(authors[0]);
 }
 
-export function authorRange(paper: PaperRecord): string {
-  const authors = paper.authors ?? [];
-  if (authors.length === 0) return "Unknown";
-  if (authors.length === 1) return authorSurname(authors[0]);
-  return `${authorSurname(authors[0])}→${authorSurname(authors[authors.length - 1])}`;
-}
-
 export function paperIdentifier(paper: PaperRecord): string {
   if (paper.doi) return `DOI:${paper.doi}`;
   if (paper.pmid) return `PMID:${paper.pmid}`;

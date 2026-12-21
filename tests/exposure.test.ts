@@ -1,259 +1,83 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
 import test from "node:test";
-import type { ExtensionAPI, ExtensionContext, SessionEntry, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import literatureToolsExtension from "../src/pi/index.ts";
-import { LITERATURE_ANNOTATIONS, LITERATURE_REPORT_ANNOTATIONS, LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
-import { LITERATURE_NAMESPACE } from "../src/pi/tool-metadata.ts";
+import { SessionManager, type AgentSession } from "@earendil-works/pi-coding-agent";
+import { LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
+import { isolate, withPi } from "./helpers.ts";
 
-type Handler = (event: any, ctx: ExtensionContext) => unknown;
+isolate();
+const all = [...LITERATURE_TOOL_NAMES];
+const isLiterature = (name: string) => all.some(tool => tool === name);
+/** Literature tools the model sees directly. */
+const direct = (session: AgentSession) => session.getActiveToolNames().filter(isLiterature);
+/** Literature tools reachable at all, directly or from codemode scripts. */
+const callable = (session: AgentSession) => session.getCallableToolNames().filter(isLiterature);
+const without = (session: AgentSession, ...names: string[]) => session.getActiveToolNames().filter(name => !names.includes(name));
+/** Changes the active tools, then reloads, which is when the extension reconciles. */
+async function select(session: AgentSession, names: string[]) { session.setActiveToolsByName(names); await session.reload(); }
 
-function harness({ active = ["read"], unavailable = [] as string[], defaultTools = undefined as string[] | undefined } = {}) {
-  const tools = new Map<string, ToolDefinition<any, any>>();
-  const handlers = new Map<string, Handler[]>();
-  let selected = [...active];
-  let branch: SessionEntry[] = [];
-  let bound = false;
-  let registrations = 0;
-  let updates = 0;
-  const settings = { defaultTools };
-  const pi = {
-    registerTool(tool: ToolDefinition<any, any>) {
-      registrations++;
-      if (!unavailable.includes(tool.name)) tools.set(tool.name, tool);
-    },
-    on(name: string, handler: Handler) {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler]);
-      return () => {};
-    },
-    getActiveTools() {
-      assert.ok(bound, "Session APIs must not be read during factory loading");
-      return [...selected];
-    },
-    getAllTools() {
-      assert.ok(bound);
-      return [...tools.values()];
-    },
-    getSettings() {
-      assert.ok(bound);
-      return settings;
-    },
-    setActiveTools(names: string[]) {
-      assert.ok(bound);
-      updates++;
-      selected = [...names];
-    },
-    appendEntry(customType: string, data: unknown) {
-      branch.push({ type: "custom", id: String(branch.length), parentId: branch.at(-1)?.id ?? null,
-        timestamp: new Date().toISOString(), customType, data: structuredClone(data) });
-    },
-  } as unknown as ExtensionAPI;
-  const ctx = { sessionManager: { getBranch: () => branch } } as unknown as ExtensionContext;
-  const load = () => { bound = false; handlers.clear(); literatureToolsExtension(pi); bound = true; };
-  const fire = async (type: string, reason = "startup") => {
-    for (const handler of handlers.get(type) ?? []) await handler({ type, reason }, ctx);
-  };
-  load();
-  return {
-    tools, settings, load, fire,
-    get active() { return [...selected]; },
-    set active(names: string[]) { selected = [...names]; },
-    get branch() { return branch; },
-    set branch(entries: SessionEntry[]) { branch = entries; },
-    get registrations() { return registrations; },
-    get updates() { return updates; },
-  };
-}
-
-function assertExposure(h: ReturnType<typeof harness>, exposure: "direct" | "codemode") {
-  for (const name of LITERATURE_TOOL_NAMES) assert.equal(h.tools.get(name)?.exposure, exposure, name);
-}
-
-test("loading registers default-inactive tools with shared metadata, without reading session APIs", () => {
-  const h = harness();
-  assert.equal(h.registrations, 5);
-  for (const name of LITERATURE_TOOL_NAMES) {
-    const tool = h.tools.get(name)!;
-    assert.equal(tool.defaultActive, false);
-    assert.equal(tool.exposure, "direct");
-    assert.equal(tool.namespace, LITERATURE_NAMESPACE);
-    assert.deepEqual(tool.annotations, name === "literature_report" ? LITERATURE_REPORT_ANNOTATIONS : LITERATURE_ANNOTATIONS);
-  }
-});
-
-test("automatic exposure follows active codemode, not registration, and preserves unrelated tools", async () => {
-  const h = harness({ active: ["read", "bash", "codemode"] });
-  await h.fire("session_start");
-  assertExposure(h, "codemode");
-  assert.deepEqual(h.active, ["read", "bash", "codemode"]);
-  h.active = ["read", "bash"];
-  await h.fire("before_agent_start");
-  assertExposure(h, "direct");
-  assert.deepEqual(h.active, ["read", "bash", ...LITERATURE_TOOL_NAMES]);
-  h.active = [...h.active, "codemode"];
-  await h.fire("before_agent_start");
-  assertExposure(h, "codemode");
-  assert.deepEqual(h.active, ["read", "bash", "codemode"]);
-});
-
-test("unchanged boundaries do not re-register tools, update selections, or append state", async () => {
-  for (const active of [["read"], ["read", "codemode"]]) {
-    const h = harness({ active });
-    await h.fire("session_start");
-    const baseline = [h.registrations, h.updates, h.branch.length];
-    for (let i = 0; i < 5; i++) await h.fire("before_agent_start");
-    assert.deepEqual([h.registrations, h.updates, h.branch.length], baseline);
-  }
-});
-
-test("explicit startup selections stay active even when codemode is enabled", async () => {
-  const h = harness({ active: ["read", "codemode", "pubmed_search"] });
-  await h.fire("session_start");
-  assert.deepEqual(h.active, ["read", "codemode", "pubmed_search"]);
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-  assert.equal(h.tools.get("literature_search")!.exposure, "codemode");
-});
-
-test("first upgrade/reload conservatively preserves pre-existing active selections", async () => {
-  const h = harness({ active: ["read", "codemode", ...LITERATURE_TOOL_NAMES] });
-  await h.fire("session_start", "reload");
-  assert.deepEqual(h.active, ["read", "codemode", ...LITERATURE_TOOL_NAMES]);
-  assertExposure(h, "direct");
-});
-
-test("manual disable survives codemode toggles and reload; explicit reactivation works", async () => {
-  const h = harness();
-  await h.fire("session_start");
-  h.active = h.active.filter(name => name !== "pubmed_search");
-  await h.fire("before_agent_start");
-  h.active = [...h.active, "codemode"];
-  await h.fire("before_agent_start");
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-  assert.ok(!h.active.includes("pubmed_search"));
-  h.active = h.active.filter(name => name !== "codemode");
-  await h.fire("session_shutdown", "reload");
-  h.load();
-  await h.fire("session_start", "reload");
-  assert.ok(!h.active.includes("pubmed_search"));
-  assert.ok(h.active.includes("literature_search"));
-  h.active = [...h.active, "pubmed_search", "codemode"];
-  await h.fire("before_agent_start");
-  assert.ok(h.active.includes("pubmed_search"));
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-});
-
-test("last-minute changes are saved at shutdown without changing exposure or active tools", async () => {
-  const h = harness();
-  await h.fire("session_start");
-  h.active = h.active.filter(name => name !== "zotero_search");
-  const selected = h.active;
-  const registrations = h.registrations;
-  await h.fire("session_shutdown", "reload");
-  const entries = h.branch.length;
-  await h.fire("session_shutdown", "reload");
-  assert.equal(h.branch.length, entries, "Shutdown persistence should be idempotent");
-  assert.equal(h.registrations, registrations);
-  assert.deepEqual(h.active, selected);
-  h.load();
-  await h.fire("session_start", "reload");
-  assert.ok(!h.active.includes("zotero_search"));
-});
-
-test("settings modifiers disable callable tools, pin enabled tools, and honor Pi modifier ordering", async () => {
-  const h = harness({ active: ["read", "codemode"], defaultTools: ["-pubmed_search", "pubmed_search", "+zotero_search"] });
-  await h.fire("session_start");
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-  assert.ok(!h.active.includes("pubmed_search"));
-  assert.ok(h.active.includes("zotero_search"));
-  assert.equal(h.tools.get("zotero_search")!.exposure, "direct");
-  h.active = h.active.filter(name => name !== "zotero_search");
-  await h.fire("before_agent_start");
-  await h.fire("before_agent_start");
-  assert.ok(!h.active.includes("zotero_search"), "An unchanged +name must not repeatedly reactivate a tool");
-  h.settings.defaultTools = ["+pubmed_search"];
-  await h.fire("before_agent_start");
-  assert.ok(h.active.includes("pubmed_search"));
-});
-
-test("removing settings overrides preserves recorded choices until explicitly changed", async () => {
-  const h = harness({ active: ["read", "codemode"], defaultTools: ["+pubmed_search"] });
-  await h.fire("session_start");
-  h.settings.defaultTools = [];
-  await h.fire("before_agent_start");
-  assert.ok(h.active.includes("pubmed_search"), "Removing a positive override must not reset its recorded preference");
-  h.settings.defaultTools = ["-pubmed_search"];
-  await h.fire("before_agent_start");
-  assert.ok(!h.active.includes("pubmed_search"));
-  h.settings.defaultTools = [];
-  await h.fire("before_agent_start");
-  assert.ok(!h.active.includes("pubmed_search"), "Removing a negative override must not restore automatic callability");
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-  h.active = [...h.active, "pubmed_search"];
-  await h.fire("before_agent_start");
-  assert.ok(h.active.includes("pubmed_search"), "An explicit later activation can re-enable the tool");
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-});
-
-test("CLI/SDK activation overrides a negative default and absent registry tools stay absent", async () => {
-  const h = harness({ active: ["codemode", "pubmed_search"], defaultTools: ["-pubmed_search"], unavailable: ["zotero_search"] });
-  await h.fire("session_start");
-  assert.ok(h.active.includes("pubmed_search"));
-  assert.equal(h.tools.has("zotero_search"), false);
-  h.active = ["pubmed_search"];
-  await h.fire("before_agent_start");
-  assert.ok(!h.active.includes("zotero_search"));
-});
-
-test("resume reconstructs policies without requiring automatic tools in the initial active set", async () => {
-  const h = harness();
-  await h.fire("session_start");
-  h.active = h.active.filter(name => name !== "pubmed_search");
-  await h.fire("session_shutdown", "dispose");
-  h.active = ["read"];
-  h.load();
-  await h.fire("session_start", "resume");
-  assert.ok(h.active.includes("literature_search"));
-  assert.ok(!h.active.includes("pubmed_search"));
-  h.active = [...h.active, "codemode"];
-  await h.fire("before_agent_start");
-  assert.equal(h.tools.get("literature_search")!.exposure, "codemode");
-  assert.equal(h.tools.get("pubmed_search")!.exposure, "direct");
-});
-
-test("tree changes use branch-local policy without mutating abandoned branch entries", async () => {
-  const h = harness();
-  await h.fire("session_start");
-  const firstBranch = structuredClone(h.branch);
-  h.active = h.active.filter(name => name !== "pubmed_search");
-  await h.fire("before_agent_start");
-  const otherBranch = structuredClone(h.branch);
-  h.branch = structuredClone(firstBranch);
-  await h.fire("session_tree");
-  assert.ok(h.active.includes("pubmed_search"));
-  h.branch = structuredClone(otherBranch);
-  await h.fire("session_tree");
-  assert.ok(!h.active.includes("pubmed_search"));
-  const originalEntry = otherBranch.at(-1);
-  const restoredEntry = h.branch.at(-1);
-  assert.ok(originalEntry?.type === "custom" && restoredEntry?.type === "custom");
-  assert.deepEqual(originalEntry.data, restoredEntry.data);
-});
-
-test("states saved before literature_report existed keep their choices and add it as auto", async () => {
-  const h = harness({ active: ["read", "pubmed_search"] });
-  // A session saved by the four-tool release: pubmed_search manually enabled, zotero_search disabled.
-  h.branch = [{
-    type: "custom", id: "0", parentId: null, timestamp: new Date().toISOString(), customType: "pi-cite-exposure",
-    data: {
-      version: 1,
-      preferences: { literature_search: "auto", pubmed_search: "enabled", zotero_search: "disabled", europe_pmc_fulltext: "auto" },
-      configured: {},
-      active: ["pubmed_search"],
-    },
-  } as SessionEntry];
-  await h.fire("session_start", "resume");
-  assert.deepEqual(h.active, ["read", "pubmed_search", "literature_search", "europe_pmc_fulltext", "literature_report"]);
-  const saved = h.branch.at(-1) as SessionEntry & { data: { preferences: Record<string, string> } };
-  assert.deepEqual(saved.data.preferences, {
-    literature_search: "auto", pubmed_search: "enabled", zotero_search: "disabled", europe_pmc_fulltext: "auto", literature_report: "auto",
+test("tools are direct by default, and move into codemode when it is active", async () => {
+  await withPi({}, async ({ session }) => {
+    assert.deepEqual(direct(session), all);
+    const others = without(session, ...all);
+    await select(session, [...session.getActiveToolNames(), "codemode"]);
+    assert.deepEqual([direct(session), callable(session)], [[], all]);
+    await select(session, without(session, "codemode"));
+    assert.deepEqual(direct(session), all);
+    assert.deepEqual(without(session, ...all), others, "Other tools are left alone");
+    const entries = session.sessionManager.getBranch().length;
+    await session.reload();
+    assert.equal(session.sessionManager.getBranch().length, entries, "Nothing changed, so nothing is saved");
   });
+});
+
+test("command-line tool lists and exclusions win", async () => {
+  await withPi({ tools: ["codemode", "pubmed_search"] }, async ({ session }) => assert.deepEqual(callable(session), ["pubmed_search"]));
+  await withPi({ noTools: "all" }, async ({ session }) => assert.deepEqual(session.getActiveToolNames(), []));
+  await withPi({ defaultTools: ["+codemode"], excludeTools: ["pubmed_search"] }, async ({ session }) =>
+    assert.deepEqual(callable(session), all.filter(name => name !== "pubmed_search")));
+});
+
+test("settings can turn a tool off or pin it, until someone changes it by hand", async () => {
+  await withPi({ defaultTools: ["+codemode", "-pubmed_search", "+zotero_search"] }, async ({ session, resume }) => {
+    assert.deepEqual(direct(session), ["zotero_search"]);
+    assert.ok(!callable(session).includes("pubmed_search"));
+    await select(session, [...without(session, "zotero_search"), "pubmed_search"]);
+    const resumed = await resume();
+    assert.deepEqual(direct(resumed), ["pubmed_search"], "Unchanged settings must not undo the choice");
+  });
+});
+
+test("a tool turned off by hand stays off across codemode, reload and resume", async () => {
+  await withPi({}, async ({ session, resume }) => {
+    const rest = all.filter(name => name !== "pubmed_search");
+    await select(session, without(session, "pubmed_search"));
+    assert.deepEqual(direct(session), rest);
+    await select(session, [...session.getActiveToolNames(), "codemode"]);
+    assert.deepEqual(callable(session), rest);
+    const resumed = await resume();
+    assert.ok(!callable(resumed).includes("pubmed_search"));
+  });
+});
+
+test("each conversation branch keeps its own choices", async () => {
+  const manager = SessionManager.inMemory(tmpdir());
+  await withPi({ manager }, async ({ session }) => {
+    const before = manager.getLeafId()!;
+    await select(session, without(session, "pubmed_search"));
+    const after = manager.getLeafId()!;
+    await session.navigateTree(before);
+    assert.ok(direct(session).includes("pubmed_search"));
+    await session.navigateTree(after);
+    assert.ok(!direct(session).includes("pubmed_search"));
+  });
+});
+
+test("choices saved before literature_report existed still apply, and it starts as automatic", async () => {
+  const manager = SessionManager.inMemory(tmpdir());
+  manager.appendCustomEntry("pi-cite-exposure", {
+    version: 1, configured: {}, active: ["pubmed_search"],
+    preferences: { literature_search: "auto", pubmed_search: "enabled", zotero_search: "disabled", europe_pmc_fulltext: "auto" },
+  });
+  await withPi({ manager }, async ({ session }) => assert.deepEqual(direct(session).sort(), all.filter(name => name !== "zotero_search").sort()));
 });

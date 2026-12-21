@@ -71,6 +71,4 @@ npm run typecheck
 npm run pack:check
 ```
 
-The package ships no Python. The test suite uses `python3` only as a harness, to unpack the release tarball and to drive the pseudo-terminal smoke tests.
-
 See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes.

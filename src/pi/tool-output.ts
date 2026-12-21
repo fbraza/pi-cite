@@ -45,17 +45,6 @@ export function structuredResult<TOutput extends TSchema, TDetails extends Recor
 	};
 }
 
-export function errorResult<TDetails extends Record<string, unknown> = Record<string, unknown>>(
-	text: string,
-	details?: TDetails,
-): TextToolPayload<TDetails> {
-	return {
-		content: [textBlock(text)],
-		details: (details ?? {}) as TDetails,
-		isError: true,
-	};
-}
-
 export function emitProgress<TDetails extends Record<string, unknown> = Record<string, unknown>>(
 	onUpdate: TextToolUpdate<TDetails> | undefined,
 	text: string,

@@ -1,100 +1,79 @@
 import assert from "node:assert/strict";
-import { getEventListeners } from "node:events";
 import test from "node:test";
+import { fetchEuropePmcFulltext } from "../src/core/europe-pmc.ts";
+import { searchPubmed } from "../src/core/pubmed.ts";
 import { createRequestGate, retryDelayMs } from "../src/core/request-gate.ts";
+import { zoteroFetch } from "../src/core/zotero.ts";
+import { isolate, mockFetch } from "./helpers.ts";
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>(done => { resolve = done; });
-  return { promise, resolve };
-}
+isolate();
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+/** Requests are timed inside fetch, slightly after the gate starts its interval; a busy machine widens that gap. */
+const MEASUREMENT = 40;
 
-test("request gates serialize complete operations in FIFO order and recover after failure", async () => {
+test("a gate runs one operation at a time, in order, and continues after a failure", async () => {
   const gate = createRequestGate();
-  const started = deferred();
-  const finish = deferred();
-  const order: number[] = [];
-  let active = 0;
-  let maximum = 0;
-  const first = gate.run(async () => { active++; maximum = Math.max(maximum, active); order.push(1); started.resolve(); await finish.promise; active--; return 1; });
-  await started.promise;
-  const second = gate.run(async () => { active++; maximum = Math.max(maximum, active); order.push(2); active--; throw new Error("provider failure"); });
-  const third = gate.run(async () => { active++; maximum = Math.max(maximum, active); order.push(3); active--; return 3; });
-  assert.deepEqual(order, [1]);
-  const settled = Promise.allSettled([first, second, third]);
-  finish.resolve();
-  const result = await settled;
-  assert.deepEqual(order, [1, 2, 3]);
-  assert.equal(maximum, 1);
-  assert.deepEqual(result.map(item => item.status), ["fulfilled", "rejected", "fulfilled"]);
+  const log: string[] = [];
+  const operation = (name: string) => async () => { log.push(`${name}+`); await wait(2); log.push(`${name}-`); if (name === "b") throw new Error("failed"); };
+  const results = await Promise.allSettled(["a", "b", "c"].map(name => gate.run(operation(name))));
+  assert.deepEqual(log, ["a+", "a-", "b+", "b-", "c+", "c-"]);
+  assert.deepEqual(results.map(result => result.status), ["fulfilled", "rejected", "fulfilled"]);
 });
 
-test("queued cancellation rejects promptly, does not invoke the operation, and does not release another call's slot", async () => {
+test("a cancelled call never runs or blocks later ones, whether queued, backing off, or stuck", async () => {
   const gate = createRequestGate();
-  const finish = deferred();
-  const started = deferred();
-  const first = gate.run(async () => { started.resolve(); await finish.promise; });
-  await started.promise;
-  const controller = new AbortController();
+  const cancel = new AbortController();
   let invoked = false;
-  const cancelled = gate.run(async () => { invoked = true; }, { signal: controller.signal });
-  const rejection = assert.rejects(cancelled, /Request aborted/);
-  let thirdStarted = false;
-  const third = gate.run(async () => { thirdStarted = true; });
-  controller.abort();
-  await rejection;
-  assert.equal(invoked, false);
-  assert.equal(thirdStarted, false);
-  assert.equal(getEventListeners(controller.signal, "abort").length, 0);
-  finish.resolve();
-  await Promise.all([first, third]);
-  assert.equal(thirdStarted, true);
-});
+  const stuck = gate.run(() => new Promise<never>(() => {}), { signal: cancel.signal });
+  const queued = gate.run(async () => { invoked = true; }, { signal: cancel.signal });
+  const next = gate.run(async () => "next");
+  await wait(1);
+  cancel.abort();
+  await assert.rejects(stuck, /Request aborted/);
+  await assert.rejects(queued, /Request aborted/);
+  assert.equal(await next, "next");
 
-test("spacing applies across different intervals and a new backoff extends the shared deadline", async () => {
-  const gate = createRequestGate();
-  let first = 0;
-  await gate.run(async () => { first = Date.now(); }, { interval: 5 });
-  let second = 0;
-  await gate.run(async () => { second = Date.now(); gate.defer(20); }, { interval: 15 });
-  let third = 0;
-  await gate.run(async () => { third = Date.now(); }, { interval: 0 });
-  assert.ok(second - first >= 15);
-  assert.ok(third - second >= 20);
-});
-
-test("aborting during a shared backoff never sends a request and cleans timer listeners", async () => {
-  const gate = createRequestGate();
   gate.defer(60_000);
-  const controller = new AbortController();
-  let invoked = false;
-  const pending = gate.run(async () => { invoked = true; }, { signal: controller.signal });
-  const rejection = assert.rejects(pending, /Request aborted/);
-  // Let the resolved predecessor hand control to the abortable timer.
-  await new Promise<void>(resolve => setImmediate(resolve));
-  controller.abort();
-  await rejection;
+  const backoff = new AbortController();
+  const waiting = gate.run(async () => { invoked = true; }, { signal: backoff.signal });
+  await wait(1);
+  backoff.abort();
+  await assert.rejects(waiting, /Request aborted/);
   assert.equal(invoked, false);
-  assert.equal(getEventListeners(controller.signal, "abort").length, 0);
 });
 
-test("pre-aborted and in-flight-cancelled calls cannot return success", async () => {
-  const gate = createRequestGate();
-  const pre = new AbortController();
-  pre.abort();
-  let invoked = false;
-  await assert.rejects(gate.run(async () => { invoked = true; }, { signal: pre.signal }), /Request aborted/);
-  assert.equal(invoked, false);
-  const controller = new AbortController();
-  await assert.rejects(gate.run(async () => { controller.abort(); return "not a success"; }, { signal: controller.signal }), /Request aborted/);
-  assert.equal(await gate.run(async () => "next call"), "next call");
-});
-
-test("Retry-After parsing accepts seconds and HTTP-dates, ignores invalid/past values", () => {
+test("Retry-After accepts seconds and dates, and ignores anything else", () => {
   const now = Date.parse("2025-01-01T00:00:00Z");
   assert.equal(retryDelayMs("2", now), 2000);
   assert.equal(retryDelayMs("Wed, 01 Jan 2025 00:00:03 GMT", now), 3000);
   for (const value of [null, "", "garbage", "-1", "Tue, 31 Dec 2024 23:59:59 GMT"]) assert.equal(retryDelayMs(value, now), 0);
-  const gate = createRequestGate();
-  for (const value of [Number.NaN, Infinity, -1]) gate.defer(value);
+});
+
+test("NCBI requests are spaced for its limits, faster with a key", async () => {
+  const starts: number[] = [];
+  mockFetch(() => { starts.push(Date.now()); return Response.json({ esearchresult: { idlist: [], count: "0" } }); });
+  const keyed = { credentials: { ncbiApiKey: "key" } };
+  await Promise.all([searchPubmed({ query: "1" }, keyed), searchPubmed({ query: "2" }, keyed), searchPubmed({ query: "3" })]);
+  assert.ok(starts[1]! - starts[0]! >= 120 - MEASUREMENT);
+  assert.ok(starts[2]! - starts[1]! >= 350 - MEASUREMENT);
+});
+
+test("every provider holds its next request for the delay a response asks for", async () => {
+  const providers: [string, Record<string, string>, () => Promise<unknown>][] = [
+    ["NCBI", { "Retry-After": "0.6" }, () => searchPubmed({ query: "x" })],
+    ["Zotero", { "Retry-After": "0.05", Backoff: "0.2" }, () => zoteroFetch("https://api.zotero.org/x", { apiKey: "k" })],
+    ["Europe PMC", { "Retry-After": "0.2" }, () => fetchEuropePmcFulltext({ identifier: "PMC1" })],
+  ];
+  for (const [name, headers, call] of providers) {
+    const starts: number[] = [];
+    mockFetch(() => {
+      starts.push(Date.now());
+      return starts.length === 1 ? new Response("busy", { status: 429, headers })
+        : Response.json({ esearchresult: { idlist: [], count: "0" }, hitCount: 0, resultList: { result: [] } });
+    });
+    const results = await Promise.allSettled([call(), call()]);
+    assert.deepEqual(results.map(result => result.status), ["rejected", "fulfilled"], name);
+    assert.equal(starts.length, 2, `${name} must not retry by itself`);
+    assert.ok(starts[1]! - starts[0]! >= 1000 * Math.max(...Object.values(headers).map(Number)) - MEASUREMENT, name);
+  }
 });

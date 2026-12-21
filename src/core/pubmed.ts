@@ -158,22 +158,6 @@ export function parsePubmedArticles(xml: string): PaperRecord[] {
   return chunks.map(parsePubmedArticle);
 }
 
-export async function lookupPubmedIdentifiers(
-  pmid: string,
-  context: CallContext = {},
-): Promise<{ doi?: string; title?: string }> {
-  const url = new URL(
-    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
-  );
-  url.searchParams.set("db", "pubmed");
-  url.searchParams.set("id", pmid);
-  url.searchParams.set("retmode", "xml");
-  addNcbiApiKey(url, context);
-  const xml = await fetchText(url.toString(), context.signal);
-  const article = parsePubmedArticles(xml)[0];
-  return { doi: article?.doi, title: article?.title };
-}
-
 export type PubmedSearchResult = PubmedSearchOutput;
 
 type ESearchResponse = {
