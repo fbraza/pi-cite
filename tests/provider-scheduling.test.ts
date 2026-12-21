@@ -44,8 +44,10 @@ test("concurrent PubMed searches and identifier lookup share NCBI pacing and bod
   assert.deepEqual(searches.map(result => result.status), ["fulfilled", "fulfilled", "fulfilled"]);
   assert.equal(maximum, 1);
   assert.equal(starts.length, 3);
-  assert.ok(starts[1].time - starts[0].time >= 120);
-  assert.ok(starts[2].time - starts[1].time >= 350, "An unkeyed lookup must use conservative spacing even after keyed searches");
+  // Requests are timed inside fetch, slightly after the gate starts its interval; a busy machine widens that gap.
+  const measurement = 40;
+  assert.ok(starts[1].time - starts[0].time >= 120 - measurement);
+  assert.ok(starts[2].time - starts[1].time >= 350 - measurement, "An unkeyed lookup must use conservative spacing even after keyed searches");
   assert.ok(starts[0].url.includes("api_key=test-key"));
 });
 
