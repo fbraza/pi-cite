@@ -9,25 +9,6 @@ export function unique<T>(items: T[]): NonNullable<T>[] {
 	return [...new Set(items.filter((item): item is NonNullable<T> => item !== undefined && item !== null && item !== ""))];
 }
 
-export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-	return new Promise((resolve, reject) => {
-		if (signal?.aborted) {
-			reject(new Error("Request aborted"));
-			return;
-		}
-		const timeout = setTimeout(() => {
-			signal?.removeEventListener("abort", onAbort);
-			resolve();
-		}, ms);
-		const onAbort = () => {
-			clearTimeout(timeout);
-			signal?.removeEventListener("abort", onAbort);
-			reject(new Error("Request aborted"));
-		};
-		signal?.addEventListener("abort", onAbort, { once: true });
-	});
-}
-
 const NAMED_ENTITIES: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'", nbsp: " " };
 
 function decodeEntities(text: string): string {
@@ -72,16 +53,6 @@ export function normalizePmcid(raw?: string): string | undefined {
 	const digits = cleaned.replace(/^PMC/, "").replace(/\D/g, "");
 	if (!digits) return undefined;
 	return `PMC${digits}`;
-}
-
-export function doiToUrl(doi?: string): string | undefined {
-	const normalized = normalizeDoi(doi);
-	return normalized ? `https://doi.org/${normalized}` : undefined;
-}
-
-export function pmcidToUrl(pmcid?: string): string | undefined {
-	const normalized = normalizePmcid(pmcid);
-	return normalized ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${normalized}/` : undefined;
 }
 
 export function xmlDecode(text: string): string {

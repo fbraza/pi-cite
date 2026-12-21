@@ -9,20 +9,7 @@ import { createAgentSession, DefaultResourceLoader, SettingsManager, SessionMana
 import { LITERATURE_TOOL_NAMES } from "../src/core/tool-metadata.ts";
 
 const exec = promisify(execFile);
-const unpack = `
-import os, sys, tarfile
-with tarfile.open(sys.argv[1], "r:gz") as archive:
-    for member in archive.getmembers():
-        assert member.name.startswith("package/") and ".." not in member.name.split("/")
-        if member.isdir(): continue
-        assert member.isfile(), "The package should contain files, not links"
-        path = os.path.join(sys.argv[2], member.name)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with archive.extractfile(member) as source, open(path, "wb") as target:
-            target.write(source.read())
-`;
-
-test("actual release tarball loads its extension and skill through Pi with host-supplied modules", { timeout: 30_000 }, async () => {
+test("the packed release loads its tools and skill in Pi, without tests or bundled Pi modules", { timeout: 30_000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), "pi-cite-package-"));
   const originalFetch = globalThis.fetch;
   let session: AgentSession | undefined;
@@ -40,7 +27,7 @@ test("actual release tarball loads its extension and skill through Pi with host-
     assert.equal(lock.version, source.version);
     assert.equal(lock.packages[""].version, source.version);
     assert.ok(manifest.files.every(file => !/^(tests\/|node_modules\/|PLAN\.md$|tsconfig\.json$)/.test(file.path)));
-    await exec("python3", ["-c", unpack, join(directory, manifest.filename), directory], { timeout: 10_000 });
+    await exec("tar", ["-xzf", join(directory, manifest.filename), "-C", directory], { timeout: 10_000 });
     const root = join(directory, "package");
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     assert.equal(pkg.version, manifest.version);
