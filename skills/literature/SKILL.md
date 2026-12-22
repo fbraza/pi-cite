@@ -1,7 +1,7 @@
 ---
 name: literature
 description: Unified literature search, verification, and synthesis workflow for scientific questions. Use when any biological claim needs a verified citation, when reviewing a gene/pathway/disease/drug/target, when surveying preclinical evidence for a target in a disease, when checking novelty, or when turning a paper set into a structured hypothesis synthesis.
-allowed-tools: Read, Write, WebFetch, WebSearch, codemode, literature_search, pubmed_search, zotero_search, europe_pmc_fulltext, literature_report
+allowed-tools: read write codemode literature_search pubmed_search zotero_search europe_pmc_fulltext literature_report mcp__cite__*
 starting-prompt: Conduct a literature review on my research topic with verified citations, structured synthesis, and a per-paper summary table.
 ---
 

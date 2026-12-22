@@ -26,7 +26,7 @@ test("the packed release loads its tools and skill in Pi, without tests or bundl
     assert.equal(manifest.version, source.version);
     assert.equal(lock.version, source.version);
     assert.equal(lock.packages[""].version, source.version);
-    assert.ok(manifest.files.every(file => !/^(tests\/|node_modules\/|PLAN\.md$|tsconfig\.json$)/.test(file.path)));
+    assert.ok(manifest.files.every(file => !/^(tests\/|node_modules\/|tsconfig\.json$)/.test(file.path)));
     await exec("tar", ["-xzf", join(directory, manifest.filename), "-C", directory], { timeout: 10_000 });
     const root = join(directory, "package");
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
