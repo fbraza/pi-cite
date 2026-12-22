@@ -15,8 +15,12 @@ const INSTRUCTIONS = `Literature research (PubMed, Zotero, Europe PMC). For any 
 Results are in structuredContent. A failed call resolves with isError: true and the reason in content[0].text.`;
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-const skill = new URL("skill/", import.meta.url);
-const skillFiles = readdirSync(skill, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md")).sort();
+
+/** Read once: an update of the package must not mix two versions of the skill in a running server. */
+const skillFolder = new URL("skill/", import.meta.url);
+const skill = new Map(readdirSync(skillFolder, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".md")).sort()
+  .map((file) => [file, readFileSync(new URL(file, skillFolder), "utf8")]));
 
 /** This server has no working directory of the caller's, so its file paths must be absolute. */
 function parametersOf(tool: LiteratureTool): object {
@@ -35,11 +39,11 @@ function createServer(): McpServer {
   server.registerTool("literature_guide", {
     title: "Literature Guide",
     description: "Read the literature skill: how to search, screen, verify and report. Without file, SKILL.md, which names the reference files to read next. Call it first for any literature task.",
-    inputSchema: fromJsonSchema<{ file?: string }>({ type: "object", properties: { file: { enum: skillFiles, description: "The file to read (default SKILL.md)." } } }),
+    inputSchema: fromJsonSchema<{ file?: string }>({ type: "object", properties: { file: { enum: [...skill.keys()], description: "The file to read (default SKILL.md)." } } }),
     outputSchema: fromJsonSchema({ type: "object", properties: { text: { type: "string" } }, required: ["text"] }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ file = "SKILL.md" }) => {
-    const text = readFileSync(new URL(file, skill), "utf8");
+    const text = skill.get(file)!;
     return { content: [{ type: "text", text }], structuredContent: { text } };
   });
 
