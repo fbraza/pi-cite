@@ -18,6 +18,7 @@ Use the **absolute** path of the review folder.
 const reviewDir = "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease";
 const topic = '(NLRP3[tiab] OR "NLR Family, Pyrin Domain-Containing 3 Protein"[mh]) AND ("Alzheimer Disease"[mh] OR alzheimer*[tiab])';
 const queries = [
+  topic,
   `${topic} AND (inhibitor*[tiab] OR knockout*[tiab] OR deficien*[tiab])`,
   `${topic} AND (patients[tiab] OR cohort*[tiab])`
 ];

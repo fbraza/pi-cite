@@ -28,7 +28,7 @@ Save everything in a new folder, `results/literature_review/<subject>/`, with a 
 
 First read `references/calling-the-tools.md` (how to call the tools here) and `references/pubmed-queries.md` (how to write queries that don't miss papers).
 
-- Use `literature_search`. For a review, run 2–4 focused queries on different facets (mechanism, intervention, outcome, study type) instead of one large one. A single claim needs one.
+- Use `literature_search`. For a review, run 2–4 queries: the topic alone, then narrower ones on its facets (mechanism, intervention, outcome, study type). A single claim needs one. Each returns 20 papers unless you set `max_results`, up to 200.
 - Submit at most two searches at a time, then merge the results by PMID.
 - Log each exact query, its count, warnings and failures, and the number of papers after merging in `search_log.md`.
 

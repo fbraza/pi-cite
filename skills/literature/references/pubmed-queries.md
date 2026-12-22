@@ -8,13 +8,14 @@ Split the question into concepts (disease, target, intervention, outcome). Join 
 
 ## Rules
 
-1. **Pair every MeSH term with title/abstract words.** New papers get MeSH terms months late, so `[mh]` alone misses the most recent ones.
-2. **Search drugs and genes as `[tiab]`, with aliases and code names.** `[nm]` alone misses most papers: `(MCC950[tiab] OR CRID3[tiab] OR MCC950[nm])`.
-3. **Tag every term.** PubMed expands untagged words without telling you.
-4. **Leave the end date open.** Set `date_from` on the tool, and `date_to` only for a closed period. Don't put years in the query.
-5. **Filter by study type with words too.** `[pt]` is also added late: `(randomized controlled trial[pt] OR randomi*[tiab])`.
-6. **Don't filter with `humans[mh]`**, which drops papers without MeSH. To remove animal-only studies: `NOT (animals[mh] NOT humans[mh])`.
-7. **Always use parentheses.** PubMed reads operators left to right.
+1. **Search the topic alone first**, with two concepts and no filter on study type or outcome. Every extra `AND` loses papers, so keep the narrower queries for finding the key studies among them. A distinctive name, such as a new drug's, needs no second concept.
+2. **Pair every MeSH term with title/abstract words.** New papers get MeSH terms months late, so `[mh]` alone misses the most recent ones.
+3. **Search drugs and genes as `[tiab]`, with aliases and code names.** `[nm]` alone misses most papers: `(MCC950[tiab] OR CRID3[tiab] OR MCC950[nm])`.
+4. **Tag every term.** PubMed expands untagged words without telling you.
+5. **Leave the end date open.** Set `date_from` on the tool, and `date_to` only for a closed period. Don't put years in the query.
+6. **Filter by study type with words too.** `[pt]` is also added late: `(randomized controlled trial[pt] OR randomi*[tiab])`.
+7. **Don't filter with `humans[mh]`**, which drops papers without MeSH. To remove animal-only studies: `NOT (animals[mh] NOT humans[mh])`.
+8. **Always use parentheses.** PubMed reads operators left to right.
 
 ## Field tags
 
