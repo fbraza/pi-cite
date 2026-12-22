@@ -82,6 +82,50 @@ test("a paper is 'not owned' only after a scan of the whole Zotero library", asy
   assert.equal(await owned("10.1000/other", 5000), undefined);
 });
 
+test("the Zotero library is read once, shared, and read again only after it changes", async () => {
+  mockProviders();
+  const route = globalThis.fetch;
+  let version = 5;
+  let scans = 0;
+  let checks = 0;
+  mockFetch(async (url, init) => {
+    if (!url.pathname.endsWith("/items/top")) return route(url, init);
+    const since = new Headers(init?.headers).get("If-Modified-Since-Version");
+    if (since !== null) {
+      checks++;
+      return new Response(since === String(version) ? null : "[]", { status: since === String(version) ? 304 : 200 });
+    }
+    scans++;
+    const response = await route(url, init) as Response;
+    response.headers.set("Last-Modified-Version", String(version));
+    return response;
+  });
+  const own = { credentials: { zotero: { apiKey: "reuse", library: "user" } } } as const;
+  const search = async () => (await searchLiterature({ pubmed_query: "x", fetch_abstracts: false }, own)).providers.zotero;
+  await Promise.all([search(), search()]);
+  assert.equal((await search())?.searched, true);
+  assert.deepEqual([scans, checks], [1, 2]);
+  version = 6;
+  await search();
+  assert.equal(scans, 2);
+});
+
+test("a host's deadline returns the papers while the library is still being read, for the next search", async () => {
+  mockProviders();
+  const route = globalThis.fetch;
+  let finish!: () => void;
+  const slow = new Promise<void>(resolve => { finish = resolve; });
+  mockFetch(async (url, init) => { if (url.pathname === "/keys/current") await slow; return route(url, init); });
+  const context: CallContext = { credentials: { zotero: { apiKey: "slow", library: "user" } }, ownershipDeadlineMs: 0 };
+  const early = await searchLiterature({ pubmed_query: "x" }, context);
+  assert.equal(early.papers[0]!.in_zotero, undefined);
+  assert.ok(early.providers.zotero?.searched === false);
+  assert.match(early.providers.zotero.reason, /still being read/);
+  finish();
+  const later = await searchLiterature({ pubmed_query: "x" }, { ...context, ownershipDeadlineMs: 5000 });
+  assert.equal(later.papers[0]!.in_zotero, true);
+});
+
 test("provider failures never reveal keys or response bodies, and a Zotero failure keeps the PubMed papers", async () => {
   mockFetch(() => new Response("body NCBI-SECRET", { status: 500 }));
   await assert.rejects(searchPubmed({ query: "x" }, { credentials }), (error: Error) => {

@@ -12,7 +12,6 @@ import type { PaperRecord } from "./types.ts";
 import {
 	markPapersWithZoteroOwnership,
 	prepareZoteroOwnership,
-	ZOTERO_DEFAULT_INDEX_CAP,
 } from "./zotero.ts";
 
 export const LITERATURE_SEARCH_PARAMS = Type.Object({
@@ -112,15 +111,30 @@ export function dedupeLiteraturePapers(papers: PaperRecord[]): PaperRecord[] {
   return merged.filter((paper): paper is PaperRecord => paper !== undefined);
 }
 
+async function withinDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(
+      "The Zotero library is still being read, so ownership is unknown. Search again in a minute to check it.",
+    )), Math.max(0, ms));
+  });
+  try {
+    return await Promise.race([promise, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function searchLiterature(
   params: LiteratureSearchParams,
-  { signal, onProgress, credentials }: CallContext = {},
+  { signal, onProgress, credentials, ownershipDeadlineMs }: CallContext = {},
 ): Promise<LiteratureSearchResult> {
   const maxResults = Math.min(
     200,
     Math.max(1, Math.floor(params.max_results ?? 20)),
   );
 
+  const startedAt = Date.now();
   const events: LiteratureSearchDisplayEvent[] = [{ phase: "start" }];
   const searches: LiteratureSearchDisplaySearch[] = [];
   const emitEvent = (text: string) => {
@@ -187,9 +201,8 @@ export async function searchLiterature(
     try {
       events.push({ phase: "zotero_start" });
       emitEvent("Checking your Zotero library...");
-      const ownership = await prepareZoteroOwnership({
+      const checking = prepareZoteroOwnership({
         credentials: zoteroCredentials,
-        cap: ZOTERO_DEFAULT_INDEX_CAP,
         signal,
         onProgress: ({ items, total }) => {
           events.push({ phase: "zotero_progress", library_items: items, total });
@@ -198,6 +211,9 @@ export async function searchLiterature(
           );
         },
       });
+      const ownership = ownershipDeadlineMs === undefined
+        ? await checking
+        : await withinDeadline(checking, startedAt + ownershipDeadlineMs - Date.now());
       // Beyond the scan cap a non-match proves nothing, so those papers stay unchecked.
       const complete = ownership.total === undefined || !Number.isFinite(ownership.total) || ownership.libraryItems >= ownership.total;
       const marked = markPapersWithZoteroOwnership(papers, ownership.index, complete);

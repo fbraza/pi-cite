@@ -36,6 +36,10 @@ After installing, ask Pi:
 
 The extension provides `literature_search`, `pubmed_search`, `zotero_search`, `europe_pmc_fulltext`, and `literature_report` tools for this workflow.
 
+## Pi Roam and other MCP hosts
+
+The same tools and skill are available as an MCP server, [`@fbraza/pi-cite-mcp`](mcp/README.md).
+
 ## Codemode (optional)
 
 Tools work directly by default. When Pi's codemode is active, default literature tools are available to scripts under the `literature` namespace. Registered-but-inactive codemode does not change this behavior. Explicit tool selections are preserved; the extension never enables codemode for you.
@@ -62,7 +66,7 @@ Large direct results provide evidence previews and a path to complete JSON. Foll
 
 ## Development
 
-`src/core/` holds the tools themselves and depends on no host; `src/pi/` adapts them to Pi. Tests enforce that core never imports Pi or reads the environment.
+`src/core/` holds the tools themselves and depends on no host; `src/pi/` adapts them to Pi and `mcp/` to MCP. `npm run build:mcp` builds the server, with the core and the skill inside, into `mcp/dist/`. Tests enforce that core never imports Pi or reads the environment.
 
 ```bash
 npm ci

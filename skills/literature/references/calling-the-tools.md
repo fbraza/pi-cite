@@ -1,4 +1,4 @@
-# Structured codemode workflows
+# Calling the tools in Pi
 
 Use these patterns only when codemode is active; otherwise call the literature tools directly. Scripts use `result.papers` and `result.sections`, **not** `JSON.parse(result)`. QuickJS has no direct filesystem, network, Node APIs, or timers: persist data through the available `write` tool, not `fs`.
 
@@ -7,7 +7,7 @@ Use these patterns only when codemode is active; otherwise call the literature t
 First clarify the scope and prepare a **new** subject folder as described in SKILL.md. Replace the example queries and `reviewDir` below with that scope and folder. Read the PubMed syntax references before constructing queries.
 
 - Submit at most **two searches at a time**, across 2–4 focused queries. Await every batch.
-- `literature_search` remains the default when automatic Zotero ownership is needed. Each successful non-empty call may repeat the read-only library scan (up to 2000 items); there is no ownership cache. Do not launch additional calls merely to refresh flags. Use `pubmed_search` when the task specifically does not need ownership checking.
+- `literature_search` remains the default when automatic Zotero ownership is needed. The first call reads the library (up to 2000 items), which can take a minute; later calls reuse it until it changes. Use `pubmed_search` when the task specifically does not need ownership checking.
 - A failed call does not invalidate other successes. Keep exact queries, counts, provider warnings, and failure reasons in the search log. Do not present a partial search set as exhaustive.
 - Deduplicate using **all available aliases**, with priority DOI, PMID, PMCID, then normalized title-year. Preserve identifiers, source attribution, the longest returned abstract, and positive ownership information when merging.
 - Write complete successful results before printing a small projection. Do not put paper sets, abstracts, or full-text excerpts into `store()`; store only a few selected IDs, cursors, or a saved path.

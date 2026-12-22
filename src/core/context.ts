@@ -23,6 +23,11 @@ export type CallContext = {
   signal?: AbortSignal;
   onProgress?: ProgressReporter;
   credentials?: LiteratureCredentials;
+  /**
+   * For hosts that give up on slow calls: how long literature_search may take before it answers without
+   * Zotero ownership. The library scan goes on, for the next call.
+   */
+  ownershipDeadlineMs?: number;
 };
 
 /** Credentials from fixed variable names. A tool call can never choose which variable is read. */
