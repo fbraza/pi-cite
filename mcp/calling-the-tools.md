@@ -11,21 +11,22 @@ Submit at most two searches at a time. If `providers.zotero.reason` says the lib
 
 ## Search, save, and print a selection
 
-Create the review folder first and use its **absolute** path. Read the PubMed syntax references before writing queries.
+Use the **absolute** path of the review folder.
 
 ```js
 // @options: {"max_output_tokens": 6000, "timeout_ms": 180000}
 const reviewDir = "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease";
+const topic = '(NLRP3[tiab] OR "NLR Family, Pyrin Domain-Containing 3 Protein"[mh]) AND ("Alzheimer Disease"[mh] OR alzheimer*[tiab])';
 const queries = [
-  '"Alzheimer Disease"[mh] AND NLRP3[tiab]',
-  'Alzheimer*[tiab] AND inflammasome*[tiab] AND inhibitor*[tiab]'
+  `${topic} AND (inhibitor*[tiab] OR knockout*[tiab] OR deficien*[tiab])`,
+  `${topic} AND (patients[tiab] OR cohort*[tiab])`
 ];
 const searches = [];
 const failures = [];
 for (let start = 0; start < queries.length; start += 2) {
   const batch = queries.slice(start, start + 2);
   const results = await Promise.all(batch.map(pubmed_query =>
-    tools.mcp__cite__literature_search({ pubmed_query, max_results: 20 })
+    tools.mcp__cite__literature_search({ pubmed_query, max_results: 50 })
   ));
   results.forEach((result, index) => {
     if (result.isError) failures.push({ query: batch[index], error: result.content[0].text });
@@ -35,8 +36,8 @@ for (let start = 0; start < queries.length; start += 2) {
 // Every paper comes from PubMed, so its PMID identifies it across searches.
 const papers = [...new Map(searches.flatMap(search => search.papers).map(paper => [paper.pmid, paper])).values()];
 const savedPath = `${reviewDir}/search_results.json`;
-await tools.write({ path: savedPath, content: JSON.stringify({ searches, failures, papers }, null, 2) });
-text({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, deduplicated: papers.length, savedPath });
+await tools.write({ path: savedPath, content: JSON.stringify({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, papers }, null, 2) });
+text({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, merged: papers.length, savedPath });
 text(papers.map(({ pmid, title, year, publication_types, in_zotero }) => ({ pmid, title, year, publication_types, in_zotero })));
 ```
 

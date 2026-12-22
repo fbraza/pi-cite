@@ -7,219 +7,63 @@ starting-prompt: Conduct a literature review on my research topic with verified 
 
 # Literature
 
-Unified literature skill replacing the previous split review and preclinical workflows.
+Go from a question to a cited answer: scope, search, screen, synthesise.
 
-## What this skill covers
+## Rules
 
-Use this skill when you need to:
-- verify any biological claim with a real citation
-- review literature on a gene, pathway, disease, drug, or molecular target
-- survey preclinical evidence for a target in a disease context
-- check whether a finding appears novel or already published
-- synthesize a paper set into hypotheses, contradictions, and evidence-weighted conclusions
+- **Never invent a citation.** PMIDs, DOIs, titles, authors, journals and years come from the tools, never from memory.
+- **Support claims with text you read**: a complete abstract or a full-text excerpt. Titles and metadata are only for triage.
+- **Say what the evidence comes from**: human, animal or in vitro.
+- **Use the literature tools**, not a general web search.
 
-Do not use this skill for:
-- running computational omics analyses
-- generating figures without a literature component
-- inventing or guessing citations
+## 1. Scope
 
-## Hard rules
+Settle the question, species, study types and period, and whether the user asked for full text. Ask one short round of questions only if the answer would change the search. Otherwise assume all dates, species and designs, and abstracts only.
 
-- Every citation must be real and verifiable.
-- Never fabricate PMIDs, DOIs, titles, journals, years, or author lists.
-- Distinguish human, animal, and in vitro evidence.
-- Weight evidence quality by study design and replication.
-- Use inline numbered citations like `[1]` or `[1, 2]` in narrative synthesis.
-- Ground substantive claims in returned full abstracts or Europe PMC excerpts, never search-result snippets or metadata alone.
-- Never overwrite outputs from a previous literature search.
-- Never write literature-review outputs directly to generic shared paths under `results/`.
+## 2. Folder
 
-## Standard workflow
+Save everything in a new folder, `results/literature_review/<subject>/`, with a short snake_case subject such as `trained_immunity_in_transplantation`. Never reuse or overwrite an earlier review's folder: choose a more specific subject.
 
-### Step 1 — Clarify scope
+## 3. Search
 
-Determine:
-- exact claim, topic, target, or disease
-- desired time range
-- species restrictions
-- study type filters
-- whether the task is **general review** or **preclinical extraction mode**
-- whether full text is explicitly requested
+First read `references/calling-the-tools.md` (how to call the tools here) and `references/pubmed-queries.md` (how to write queries that don't miss papers).
 
-Ask at most one concise clarification round, and only for materially missing scope that would change the search. Do not re-ask facts the user supplied. If clarification is unnecessary or unanswered, proceed without blocking using the stated defaults: all dates, species, and study designs; general review mode; and abstract-level evidence.
+- Use `literature_search`. For a review, run 2–4 focused queries on different facets (mechanism, intervention, outcome, study type) instead of one large one. A single claim needs one.
+- Submit at most two searches at a time, then merge the results by PMID.
+- Log each exact query, its count, warnings and failures, and the number of papers after merging in `search_log.md`.
 
-### Step 2 — Create a dedicated output folder
+**Zotero.** With a Zotero key set, `literature_search` marks papers the user owns with `in_zotero: true`. `false` means the whole library was checked; no value means unknown, so don't call it missing. If `providers.zotero` gives a reason, log it, and search again if the library was still being read. `zotero_search` searches the library itself.
 
-For every new literature review or literature research task, create a new dedicated folder under `results/literature_review/` before generating files.
+## 4. Screen
 
-Use the path `results/literature_review/<subject_of_study>/`, where `<subject_of_study>` is a short **snake_case title summary of the theme** of the literature search. Derive it from the scope clarified in Step 1: lower case, words separated by single underscores, no spaces, hyphens, or punctuation. For example, a review on **trained immunity in transplantation** becomes:
+- Rank by relevance, then study design, then date. Synthesise the top 20 unless the user wants more.
+- For preclinical questions, keep studies that perturb the target.
+- Drop papers whose `publication_types` include `Retracted Publication`, and say so. Label preprints.
 
-- `results/literature_review/trained_immunity_in_transplantation/`
+## 5. Full text, only if the user asked
 
-Other examples:
-- `results/literature_review/sirna_lung_transplant_new_treatments/`
-- `results/literature_review/multiomics_ml_biomarkers_in_pgd/`
+Call `europe_pmc_fulltext` for the 5 most important papers, never more than 10, by PMCID, else DOI, else PMID. It returns excerpts of open-access papers, so call them excerpts, not the full paper.
 
-All generated files for that search session must be saved inside this dedicated subject folder, including:
-- `literature_report.md`
-- `paper_summary_table.csv`
-- `search_log.md`
-- `analysis_object.json`, and `experiment_extraction.csv` in preclinical mode
+- If a paper is unavailable or fails, use its abstract.
+- Log the identifier, licence, source URL, sections, and whether the text was truncated or why it was missing.
+- Give every paper an `evidence_source`, such as `Europe PMC OA full-text excerpt` or `PubMed abstract (fallback)`.
 
-Never write outputs directly to the parent folder or to the `results/` root, for example:
-- `results/literature_review/literature_report.md`
-- `results/literature_review/paper_summary_table.csv`
-- `results/literature_report.md`
+## 6. Synthesise and report
 
-If a folder for a previous search on the same subject already exists, create a new folder with a distinct descriptive `<subject_of_study>` title rather than using versioned filenames.
+1. Call `literature_report` with the folder and the screened papers in citation order. It writes `literature_report.md`, `paper_summary_table.csv` and `analysis_object.json`. If the user asked for full text, set `full_text_requested: true`.
+2. Write your synthesis into `literature_report.md`, between the generated summary and the table, with numbered citations such as `[1, 2]` that match the table's `#` column. Leave the table as generated.
+3. Tell the user which folder and files you wrote.
 
-At the end of the task, clearly report the exact output folder and generated file paths to the user.
+Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own.
 
-### Step 3 — Search
+For a preclinical review, `mode: "preclinical"` adds the experiment type, model, assay and finding of each paper. These come from keywords in the abstract, so check them; pass corrected `experiments` to replace them.
 
-Use the custom literature tool as the primary search path:
-- **Primary:** `literature_search`
+## Weighing evidence
 
-When calling `literature_search`:
-- Always construct `pubmed_query` using PubMed-specific syntax from the references below.
-- Use MeSH terms (`[mh]` / `[majr]`), title/abstract terms (`[tiab]`), publication types (`[pt]`), substance names (`[nm]`), date filters, and Boolean logic as appropriate.
-- Do not pass a generic natural-language query as `pubmed_query` when a PubMed/MeSH query can be constructed.
-- Set `fetch_abstracts: true`. Abstracts are the default evidence depth.
+| Strength | Evidence |
+|---|---|
+| High | Meta-analyses, systematic reviews, replicated or large human studies |
+| Moderate | Strong animal studies, or the same finding across several models |
+| Preliminary | Single studies, preprints, in vitro or computational results without follow-up, and animal results used for a claim about humans |
 
-For a broad review, decompose the scope into 2–4 focused, PubMed-ready queries. Use synonyms and relevant facets such as mechanism, intervention, outcomes, and study design rather than relying on one oversized query. A narrow claim-verification task may use one focused query. Call `literature_search` separately for each query, then merge and deduplicate results in this order:
-1. DOI
-2. PMID
-3. PMCID
-4. normalized title plus publication year
-
-Before the first call, read `references/calling-the-tools.md`: how to call the tools here, run searches together, keep complete results and print only the evidence you need. Record every exact query, its returned count, provider warnings/failures, and the final deduplicated count in `search_log.md`.
-
-Submit at most two searches at a time: requests to each provider run one after another and share its rate limit. Use `pubmed_search` when ownership is not needed.
-
-A preview or excerpt is not full evidence: read the complete result before citing from it.
-
-These extension tools are the preferred search path for this skill. Do not fall back to generic `WebFetch` / `WebSearch` first when one of these typed tools fits the task.
-
-When the `ZOTERO_API_KEY` environment variable is set, `literature_search` automatically cross-checks PubMed candidates against the user's Zotero library after the PubMed search and flags papers already owned (`in_zotero: true`, with the matching `zotero_key`). The library (top-level items, capped at ~2000) is read once and reused until it changes, and papers are matched by DOI, PMID, PMCID, or title-year — so it catches matches even when one source is missing an identifier. No papers are written to the Zotero library. `in_zotero: false` means the scan covered the whole library; when the library exceeds the cap (`providers.zotero.count` below `providers.zotero.total`), unmatched papers keep `in_zotero` absent. A failed scan keeps the PubMed results and reports `providers.zotero.searched: false` with a `reason`; log it, and search again when the reason says the library is still being read. When no key is set, this step is skipped entirely.
-
-The standalone `zotero_search` tool searches the Zotero library directly by keyword (title/creators/year, and indexed full text when `qmode=everything`) and is useful when you want to surface papers you already own on a topic without going through PubMed.
-
-Read these references before constructing queries:
-- `references/pubmed_routine.md`
-- `references/pubmed_search_syntax.md`
-- `references/pubmed_common_queries.md`
-
-#### Optional full-text escalation
-
-Only retrieve full text when the user explicitly requests it. By default, escalate the 5 most pivotal papers, with a hard cap of 10. Call `europe_pmc_fulltext` once per selected paper, passing exactly one `identifier` and preferring PMCID, then DOI, then PMID; use optional `sections` or `max_chars` only to focus or bound that paper's excerpts. This tool retrieves only Europe PMC open-access JATS and is not a search or batch tool. Submit at most two papers at a time and save complete results and failures; see `references/calling-the-tools.md` for an example.
-
-- On `status: full_text`, use the returned structured section excerpts. If `truncated` is true, describe the evidence as an **OA full-text excerpt**, not as the complete paper having been read.
-- On `status: unavailable` or tool error, use the full PubMed abstract as fallback and record the reason. Do not substitute generic web retrieval as the primary path.
-- In `search_log.md`, record the identifier used, OA status and license, retrieval URL, returned sections, truncation state, and any fallback reason.
-- For every paper in a full-text-requested report, explicitly set `evidence_source` before calling `literature_report`, using values such as `Europe PMC OA full-text excerpt`, `PubMed abstract (fallback)`, or `Metadata only—not used for substantive claims`.
-
-Full-text availability must not raise or lower a paper's evidence-quality ranking; rank the study design and evidence itself.
-
-### Step 4 — Screen and prioritise
-
-- Treat titles and search-result snippets as triage signals only. Use returned full abstracts or requested Europe PMC excerpts as evidence for substantive claims.
-- Use the `in_zotero` flag to distinguish papers you already have from those you still need to acquire. The summary table exposes `In Zotero` (Yes, No, or Unknown when the paper was not checked; do not treat Unknown as missing) plus `DOI` and `Access Link` columns for the non-owned papers: the DOI URL always, and the PMC full-text URL when a PMCID is available.
-- Prioritise by relevance, recency, and study type.
-- Default to detailed synthesis of the top 20 returned abstracts unless the user asks otherwise.
-- For preclinical requests, keep studies with experimental target perturbation evidence.
-
-### Step 5 — Synthesis
-
-Always produce:
-1. a narrative synthesis with inline numbered citations
-2. a per-paper structured summary table
-
-Call `literature_report` with the review folder as `output_dir` and the screened papers in citation order (the table's `#` column follows that order): pass `papers` inline, or `papers_path` pointing at a saved JSON file such as `search_results.json` (an array, or an object with `.papers`). Search records are accepted as they are. It writes `literature_report.md` (a generated summary of counts, year range, study-type and evidence-quality breakdowns, top titles, then the summary table), `paper_summary_table.csv` and `analysis_object.json`. Write your narrative synthesis into `literature_report.md` after the generated summary and before the table, and keep the table as generated.
-
-In **preclinical extraction mode** (`mode: "preclinical"`), the table adds Experiment Type, Model System, Assay/Endpoint and Finding Direction, and `experiment_extraction.csv` is written. `literature_report` extracts experiments from titles and abstracts unless you pass curated `experiments` (matched to papers by PMID, then DOI). Read `references/preclinical-extraction-guide.md` for how extraction works and its limits.
-
-When full text was not requested, use the defaults and preserve the exact standard table. When full text was requested, pass `full_text_requested: true`: every paper then needs an explicit `evidence_source`, and the tool fails without writing anything, naming the first paper without one. Never infer or invent provenance.
-
-## Evidence quality framework
-
-Rank evidence broadly as:
-- **High:** replicated clinical evidence, meta-analysis, systematic review, strong human studies
-- **Moderate:** strong animal studies, coherent multi-model evidence, robust mechanistic studies
-- **Low/Preliminary:** single-study results, purely computational inference, unreplicated in vitro work
-
-### What to mark as preliminary
-- single-study findings
-- animal-only findings for human claims
-- in vitro findings without in vivo follow-up
-
-### What to refuse without qualification
-- causal claims from correlational studies
-- claims supported only by retracted work
-- claims contradicting the weight of evidence
-
-## Output format
-
-### Narrative section
-
-Use concise prose with inline citations.
-
-### Paper Summary Table
-
-`literature_report` generates it with these columns:
-
-```markdown
-## Paper Summary Table
-
-| # | PMID/DOI | In Zotero | Authors (year) | Key Message | Key Results | Key Methods | Study Type | Evidence Quality | DOI | Access Link |
-|---|---|---|---|---|---|---|---|---|---|---|
-```
-
-### Extra columns for preclinical extraction mode
-
-```markdown
-| Experiment Type | Model System | Assay/Endpoint | Finding Direction |
-```
-
-These columns come before `DOI` and `Access Link`. Only when full text was explicitly requested, one final column is appended:
-
-```markdown
-| Evidence Source |
-```
-
-It is not appended for the default abstract workflow.
-
-## Troubleshooting
-
-- **Too few results:** check field tags and spelling, add established synonyms, and relax one overly narrow facet while keeping the core concept.
-- **Off-topic results:** add a discriminating MeSH or title/abstract concept, split the query by facet, and re-screen the merged set.
-- **Thin synthesis:** verify full abstracts were returned; do not fill gaps from snippets. Run one focused query for the missing mechanism, outcome, or study design.
-- **OA text unavailable:** use the PubMed abstract fallback and log the unavailable/error reason; do not imply full-text review.
-- **Full-text runs are slow:** keep the default top 5, retrieve once per paper, and never exceed 10.
-
-## Hypothesis synthesis
-
-After reviewing the core paper set, optionally produce:
-- explicit hypotheses stated by authors
-- implicit mechanistic hypotheses inferred from evidence
-- contradiction matrix across papers
-- highest-confidence next-step hypotheses
-
-## Expected files
-
-Typical outputs must be placed in a dedicated subject folder under `./results/literature_review/`, for example `./results/literature_review/<subject_of_study>/`:
-- `literature_report.md`
-- `paper_summary_table.csv`
-- `search_log.md`
-- `analysis_object.json`
-- `experiment_extraction.csv` in preclinical mode
-
-Do not write these outputs directly to `./results/literature_review/` or to `./results/`, and do not reuse a previous subject folder.
-
-## Companion references
-
-- `references/pubmed_api_reference.md`
-- `references/pubmed_routine.md`
-- `references/pubmed_search_syntax.md`
-- `references/pubmed_common_queries.md`
-- `references/preclinical-extraction-guide.md`
-- `references/calling-the-tools.md`
+Judge the design, not whether the full text was available; the table's own rating is only a first guess from keywords. Don't present a correlation as a cause, and say so when a claim goes against most of the evidence.
