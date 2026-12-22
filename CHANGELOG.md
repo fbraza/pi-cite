@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0
 
 ### Added
 
@@ -17,9 +17,9 @@
 - The literature skill is rewritten, a quarter of its former size, and no longer assumes Pi. `pubmed-queries.md` replaces four PubMed references: its templates are checked against PubMed, cover preclinical studies, and no longer miss papers that have no MeSH terms yet. `calling-the-tools.md` replaces `codemode-workflows.md`. The preclinical extraction guide is gone; the `preclinical` report mode stays.
 - Split the source into `src/core/` (providers, schemas, report and tool definitions, with no Pi imports and no environment access) and `src/pi/` (the Pi extension: exposure, credentials, bounded output and rendering), so other hosts can use the same tools. The extension entry point moved to `src/pi/index.ts`; tool names, results and rendering are unchanged.
 
-## Unreleased — 2.0.0
+## 2.0.0
 
-Prepared as a major release because codemode results change from text/JSON strings to structured objects, Pi v1/Node.js requirements change, and undocumented registration wrappers are removed. Large direct-output presentation also changes. Tool names and provider evidence contracts are retained. This version has not been published.
+Prepared as a major release because codemode results change from text/JSON strings to structured objects, Pi v1/Node.js requirements change, and undocumented registration wrappers are removed. Large direct-output presentation also changes. Tool names and provider evidence contracts are retained.
 
 ### Changed
 

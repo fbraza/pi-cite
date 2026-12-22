@@ -1,8 +1,15 @@
 {
   "name": "@fbraza/pi-cite",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Pi extension with PubMed, Zotero, and literature search tools.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fbraza/pi-cite.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.19.0"
