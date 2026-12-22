@@ -123,3 +123,12 @@ export const literatureReportTool = defineTool({
     return { data: result, text: JSON.stringify(result, null, 2), details: {} };
   },
 });
+
+/** Every tool, in the order hosts list them. */
+export const literatureTools = [
+  literatureSearchTool,
+  pubmedSearchTool,
+  zoteroSearchTool,
+  europePmcFulltextTool,
+  literatureReportTool,
+] as const;

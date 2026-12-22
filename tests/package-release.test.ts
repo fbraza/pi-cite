@@ -35,7 +35,7 @@ test("the packed release loads its tools and skill in Pi, without tests or bundl
     assert.deepEqual(pkg.pi.extensions, ["./src/pi/index.ts"]);
     assert.deepEqual(pkg.pi.skills, ["./skills"]);
     assert.equal(pkg.dependencies, undefined, "Host modules must not be bundled as runtime dependencies");
-    assert.ok((await readFile(join(root, "skills/literature/references/codemode-workflows.md"), "utf8")).includes("Promise.allSettled"));
+    assert.ok((await readFile(join(root, "skills/literature/references/calling-the-tools.md"), "utf8")).includes("Promise.allSettled"));
     const settingsManager = SettingsManager.inMemory({ retry: { enabled: false }, compaction: { enabled: false } });
     const resourceLoader = new DefaultResourceLoader({
       cwd: directory, agentDir: directory, settingsManager,

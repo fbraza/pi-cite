@@ -46,14 +46,13 @@ function updateBackoffFromResponse(response: Response): void {
 
 export type ZoteroFetchOptions = {
 	apiKey: string;
-	method?: string;
-	body?: unknown;
-	parse?: "json" | "text";
+	/** Ask only for changes since this library version: `data` is undefined when there are none. */
+	unlessVersion?: string;
 };
 
 export async function zoteroFetch<T>(
 	url: string,
-	{ apiKey, method = "GET", body, parse = "json" }: ZoteroFetchOptions,
+	{ apiKey, unlessVersion }: ZoteroFetchOptions,
 	signal?: AbortSignal,
 ): Promise<{ data: T; response: Response }> {
 	return zoteroRequests.run(async () => {
@@ -62,16 +61,15 @@ export async function zoteroFetch<T>(
 			"Zotero-API-Version": ZOTERO_API_VERSION,
 			"user-agent": USER_AGENT,
 			accept: "application/json",
+			...(unlessVersion === undefined ? {} : { "If-Modified-Since-Version": unlessVersion }),
 		};
-		if (body !== undefined) headers["Content-Type"] = "application/json";
 		const response = await fetch(url, {
-			method,
 			headers,
-			body: body !== undefined ? JSON.stringify(body) : undefined,
 			signal,
 			redirect: "follow",
 		});
 		updateBackoffFromResponse(response);
+		if (response.status === 304) return { data: undefined as T, response };
 		if (!response.ok) {
 			// The body is not quoted: it can echo request details, and the message reaches results
 			// (providers.zotero.reason). The status and path are enough to diagnose the failure.
@@ -79,7 +77,7 @@ export async function zoteroFetch<T>(
 			const status = [response.status, response.statusText].filter(Boolean).join(" ");
 			throw new Error(`Zotero API ${status} for ${new URL(url).pathname}`);
 		}
-		const data = (parse === "json" ? await response.json() : await response.text()) as T;
+		const data = (await response.json()) as T;
 		return { data, response };
 	}, { signal });
 }
@@ -223,6 +221,8 @@ export type ZoteroTopItemsResult = {
 	items: ZoteroItem[];
 	total: number;
 	next?: string;
+	/** The library's version, which every change to it raises. */
+	version?: string;
 };
 
 export async function fetchZoteroTopItems(
@@ -252,7 +252,7 @@ export async function fetchZoteroTopItems(
 	const { data, response } = await zoteroFetch<ZoteroItem[]>(url.toString(), { apiKey }, signal);
 	const total = Number(response.headers.get("Total-Results") ?? data.length);
 	const next = parseNextLink(response.headers.get("Link"));
-	return { items: data, total, next };
+	return { items: data, total, next, version: response.headers.get("Last-Modified-Version") ?? undefined };
 }
 
 export type ZoteroOwnershipIndex = Map<string, string>;
@@ -287,7 +287,7 @@ export async function fetchAllZoteroTopItems({
 	cap?: number;
 	signal?: AbortSignal;
 	onProgress?: (info: { items: number; total?: number }) => void;
-}): Promise<{ items: ZoteroItem[]; total?: number }> {
+}): Promise<{ items: ZoteroItem[]; total?: number; version?: string }> {
 	const max = Math.max(1, cap ?? ZOTERO_DEFAULT_INDEX_CAP);
 	const all: ZoteroItem[] = [];
 	let total: number | undefined;
@@ -315,7 +315,7 @@ export async function fetchAllZoteroTopItems({
 		if (data.length === 0) break;
 	}
 
-	return { items: all.slice(0, max), total };
+	return { items: all.slice(0, max), total, version: first.version };
 }
 
 export type ZoteroOwnershipResult = {
@@ -323,29 +323,88 @@ export type ZoteroOwnershipResult = {
 	library: ZoteroLibrary;
 	libraryItems: number;
 	total?: number;
+	version?: string;
 };
 
+async function scanZoteroOwnership({
+	credentials,
+	onProgress,
+}: {
+	credentials: ZoteroCredentials;
+	onProgress: OwnershipProgress;
+}): Promise<ZoteroOwnershipResult> {
+	const ctx = await resolveZoteroContext(credentials);
+	const { items, total, version } = await fetchAllZoteroTopItems({ apiKey: ctx.apiKey, library: ctx.library, onProgress });
+	const index = buildZoteroOwnershipIndex(items);
+	return { index, library: ctx.library, libraryItems: items.length, total, version };
+}
+
+async function isCurrent({ library, version }: ZoteroOwnershipResult, apiKey: string, signal?: AbortSignal): Promise<boolean> {
+	if (version === undefined) return false;
+	const url = `${libraryPrefix(library)}/items/top?limit=1&format=keys`;
+	const { response } = await zoteroFetch<undefined>(url, { apiKey, unlessVersion: version }, signal);
+	return response.status === 304;
+}
+
+/** Settles with the promise, or rejects as soon as the caller cancels; the promise itself goes on. */
+function unlessAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+	if (!signal) return promise;
+	return new Promise((resolve, reject) => {
+		const onAbort = () => reject(new Error("Request aborted"));
+		if (signal.aborted) return onAbort();
+		signal.addEventListener("abort", onAbort, { once: true });
+		promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+	});
+}
+
+type OwnershipProgress = (info: { items: number; total?: number }) => void;
+type OwnershipScan = { result: Promise<ZoteroOwnershipResult>; listeners: Set<OwnershipProgress> };
+
+/** The last scan of each library, running or done. */
+const ownershipScans = new Map<string, OwnershipScan>();
+
+/**
+ * Which papers the user owns. Reading a library takes seconds per hundred items, so concurrent calls
+ * share one scan, and later calls reuse it after asking Zotero whether the library changed. A
+ * cancelled caller leaves the scan running for the others.
+ */
 export async function prepareZoteroOwnership({
 	credentials,
-	cap,
 	signal,
 	onProgress,
 }: {
 	credentials: ZoteroCredentials;
-	cap?: number;
 	signal?: AbortSignal;
-	onProgress?: (info: { items: number; total?: number }) => void;
+	onProgress?: OwnershipProgress;
 }): Promise<ZoteroOwnershipResult> {
-	const ctx = await resolveZoteroContext(credentials, signal);
-	const { items, total } = await fetchAllZoteroTopItems({
-		apiKey: ctx.apiKey,
-		library: ctx.library,
-		cap,
-		signal,
-		onProgress,
-	});
-	const index = buildZoteroOwnershipIndex(items);
-	return { index, library: ctx.library, libraryItems: items.length, total };
+	const key = JSON.stringify([credentials.apiKey, credentials.library, credentials.groupId, credentials.userId]);
+	const follow = async (scan: OwnershipScan) => {
+		if (onProgress) scan.listeners.add(onProgress);
+		try {
+			return await unlessAborted(scan.result, signal);
+		} finally {
+			if (onProgress) scan.listeners.delete(onProgress);
+		}
+	};
+	const known = ownershipScans.get(key);
+	if (known) {
+		const result = await follow(known);
+		if (await isCurrent(result, credentials.apiKey, signal)) return result;
+		// Several callers can see the change; the first replaces the scan and the others join it.
+		if (ownershipScans.get(key) === known) ownershipScans.delete(key);
+	}
+	let scan = ownershipScans.get(key);
+	if (!scan) {
+		const listeners = new Set<OwnershipProgress>();
+		const result = scanZoteroOwnership({ credentials, onProgress: (info) => listeners.forEach((listener) => listener(info)) });
+		scan = { result, listeners };
+		ownershipScans.set(key, scan);
+		const started = scan;
+		result.catch(() => {
+			if (ownershipScans.get(key) === started) ownershipScans.delete(key);
+		});
+	}
+	return follow(scan);
 }
 
 /**

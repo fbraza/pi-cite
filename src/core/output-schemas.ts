@@ -200,7 +200,11 @@ export const LITERATURE_REPORT_OUTPUT = Type.Object({
     total_papers: Type.Integer({ minimum: 0 }),
     study_type_breakdown: counts,
     evidence_quality_breakdown: counts,
-    year_range: Type.Union([Type.Tuple([Type.Integer(), Type.Integer()]), Type.Null()]),
+    year_range: Type.Union([
+      // Not a tuple: TypeBox writes those in a form that current JSON Schema, which MCP uses, rejects.
+      Type.Array(Type.Integer(), { minItems: 2, maxItems: 2, description: "First and last year." }),
+      Type.Null(),
+    ]),
     mode: Type.Union([Type.Literal("general"), Type.Literal("preclinical")]),
     topic: Type.String(),
     narrative_markdown: Type.String(),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const document = await readFile(new URL("../skills/literature/references/codemode-workflows.md", import.meta.url), "utf8");
+const document = await readFile(new URL("../skills/literature/references/calling-the-tools.md", import.meta.url), "utf8");
 const scripts = [...document.matchAll(/```js\n([\s\S]*?)\n```/g)].map(match => match[1]);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
@@ -69,4 +69,21 @@ test("bundled full-text example saves unavailable data without automatic fallbac
   assert.equal(saved.evidence[0].reason, "not_open_access");
   assert.deepEqual(saved.failures, []);
   assert.ok(output.length > 0);
+});
+
+test("the MCP search example handles errors that resolve, merges by PMID, and saves everything", async () => {
+  const page = await readFile(new URL("../mcp/calling-the-tools.md", import.meta.url), "utf8");
+  const script = page.match(/```js\n([\s\S]*?)\n```/)![1];
+  const writes: Array<{ path: string; content: string }> = [];
+  let calls = 0;
+  const tools = {
+    mcp__cite__literature_search: async () => calls++ === 0
+      ? { content: [], structuredContent: { count: 2, providers: {}, papers: [{ pmid: "1" }, { pmid: "2" }, { pmid: "1" }] } }
+      : { content: [{ type: "text", text: "HTTP 503" }], isError: true },
+    write: async (file: { path: string; content: string }) => { writes.push(file); },
+  };
+  await new AsyncFunction("tools", "text", script)(tools, () => {});
+  const saved = JSON.parse(writes[0]!.content);
+  assert.deepEqual(saved.papers.map((paper: { pmid: string }) => paper.pmid), ["1", "2"]);
+  assert.equal(saved.failures[0].error, "HTTP 503");
 });

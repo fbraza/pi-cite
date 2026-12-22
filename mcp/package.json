@@ -1,0 +1,27 @@
+{
+  "name": "@fbraza/pi-cite-mcp",
+  "version": "3.0.0",
+  "description": "MCP server with PubMed, Zotero and Europe PMC tools and the literature skill, for Pi Roam and other MCP hosts.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "bin": {
+    "pi-cite-mcp": "dist/server.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "pi-roam",
+    "literature",
+    "pubmed",
+    "zotero"
+  ],
+  "scripts": {
+    "prepack": "node build.mjs"
+  }
+}

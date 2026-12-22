@@ -1,0 +1,82 @@
+# Calling the tools over MCP
+
+In Pi Roam, call the tools from a code mode script. Their names start with `mcp__` and the server's name; the examples use a server named `cite`. A result is `{ content, structuredContent, isError? }`:
+
+- The data is in `structuredContent`: `.papers` for searches, `.sections` or `status: "unavailable"` for full text.
+- A failed call **does not throw**. It resolves with `isError: true` and the reason in `content[0].text`, so check it on every result.
+- A call that takes longer than 30 seconds is stopped by Pi Roam and does throw. Try it once more, on its own.
+- Return or print only what the task needs. Never return a whole result: `content` repeats the data.
+
+Submit at most two searches at a time. If `providers.zotero.reason` says the library is still being read, the papers are complete but ownership is unknown: search again in a minute to get it.
+
+## Search, save, and print a selection
+
+Create the review folder first and use its **absolute** path. Read the PubMed syntax references before writing queries.
+
+```js
+// @options: {"max_output_tokens": 6000, "timeout_ms": 180000}
+const reviewDir = "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease";
+const queries = [
+  '"Alzheimer Disease"[mh] AND NLRP3[tiab]',
+  'Alzheimer*[tiab] AND inflammasome*[tiab] AND inhibitor*[tiab]'
+];
+const searches = [];
+const failures = [];
+for (let start = 0; start < queries.length; start += 2) {
+  const batch = queries.slice(start, start + 2);
+  const results = await Promise.all(batch.map(pubmed_query =>
+    tools.mcp__cite__literature_search({ pubmed_query, max_results: 20 })
+  ));
+  results.forEach((result, index) => {
+    if (result.isError) failures.push({ query: batch[index], error: result.content[0].text });
+    else searches.push(result.structuredContent);
+  });
+}
+// Every paper comes from PubMed, so its PMID identifies it across searches.
+const papers = [...new Map(searches.flatMap(search => search.papers).map(paper => [paper.pmid, paper])).values()];
+const savedPath = `${reviewDir}/search_results.json`;
+await tools.write({ path: savedPath, content: JSON.stringify({ searches, failures, papers }, null, 2) });
+text({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, deduplicated: papers.length, savedPath });
+text(papers.map(({ pmid, title, year, publication_types, in_zotero }) => ({ pmid, title, year, publication_types, in_zotero })));
+```
+
+The saved file is usually too large to read back whole. To screen complete abstracts, fetch a few papers at a time by PMID:
+
+```js
+const pmids = ["23254930", "40938771"];
+const found = await tools.mcp__cite__literature_search({ pubmed_query: pmids.map(pmid => `${pmid}[uid]`).join(" OR "), max_results: pmids.length });
+text(found.isError ? found.content[0].text : found.structuredContent.papers.map(({ pmid, title, abstract }) => ({ pmid, title, abstract })));
+```
+
+If every search failed, report that no evidence was retrieved.
+
+## Full text, only when asked for
+
+At most 10 papers, **one at a time**: Europe PMC can be slow, and calls sent together share the 30 seconds each one gets. `unavailable` is a normal answer: fall back to the abstract and log the reason.
+
+```js
+// @options: {"timeout_ms": 300000}
+for (const identifier of ["PMC8823704", "PMC8688424"]) {
+  try {
+    const result = await tools.mcp__cite__europe_pmc_fulltext({ identifier, sections: ["methods", "results"] });
+    text(result.isError ? { identifier, error: result.content[0].text } : result.structuredContent);
+  } catch (error) {
+    text({ identifier, error: String(error) });
+  }
+}
+```
+
+## Report
+
+The report is written on the machine the server runs on, so `output_dir` must be an absolute path there; a session working on another machine doesn't see those files. Fetch the screened papers by PMID and pass them in citation order:
+
+```js
+const pmids = ["23254930", "40938771"];
+const found = await tools.mcp__cite__literature_search({ pubmed_query: pmids.map(pmid => `${pmid}[uid]`).join(" OR "), max_results: pmids.length });
+if (found.isError) throw new Error(found.content[0].text);
+const papers = pmids.map(pmid => found.structuredContent.papers.find(paper => paper.pmid === pmid));
+const report = await tools.mcp__cite__literature_report({
+  output_dir: "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease", papers, topic: "NLRP3 in Alzheimer's disease"
+});
+text(report.isError ? report.content[0].text : report.structuredContent.files);
+```

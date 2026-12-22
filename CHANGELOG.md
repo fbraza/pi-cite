@@ -2,12 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- [`@fbraza/pi-cite-mcp`](mcp/README.md): the same tools and literature skill as an MCP server, for Pi Roam.
+
 ### Breaking
 
 - `pubmed_search` and `zotero_search` no longer take `api_key`. It named the environment variable to read, so a call could send any variable's value, such as another service's key, to NCBI or Zotero. Keys now come only from `NCBI_API_KEY` and `ZOTERO_API_KEY`.
 
 ### Changed
 
+- `literature_search` reads the Zotero library once and reuses it until Zotero reports a change, instead of reading all of it for every search.
+- The skill's `codemode-workflows.md` is now `calling-the-tools.md`, and `SKILL.md` no longer assumes Pi.
 - Split the source into `src/core/` (providers, schemas, report and tool definitions, with no Pi imports and no environment access) and `src/pi/` (the Pi extension: exposure, credentials, bounded output and rendering), so other hosts can use the same tools. The extension entry point moved to `src/pi/index.ts`; tool names, results and rendering are unchanged.
 
 ## Unreleased — 2.0.0
