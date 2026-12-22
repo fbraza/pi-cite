@@ -18,6 +18,12 @@ export type StudyType =
 
 export type EvidenceQuality = "High" | "Moderate" | "Preliminary" | "Preliminary (preprint)";
 
+/** PubMed marks a preprint's own record with a publication type; the published paper's record has none. */
+function isPreprint(paper: ReportPaper): boolean {
+  return truthy(paper.is_preprint)
+    || (Array.isArray(paper.publication_types) && paper.publication_types.some((type) => String(type).toLowerCase() === "preprint"));
+}
+
 export function classifyStudyType(paper: ReportPaper): StudyType {
   const publicationTypes = Array.isArray(paper.publication_types)
     ? paper.publication_types.map((type) => String(type).toLowerCase())
@@ -26,7 +32,7 @@ export function classifyStudyType(paper: ReportPaper): StudyType {
   if (text.includes("meta-analysis") || text.includes("systematic review")) return "Systematic review / meta-analysis";
   if (text.includes("randomized controlled trial")) return "Randomized controlled trial";
   if (text.includes("clinical trial")) return "Clinical study";
-  if (truthy(paper.is_preprint)) return "Preprint";
+  if (isPreprint(paper)) return "Preprint";
 
   const abstract = `${paper.title ?? ""} ${paper.abstract ?? ""}`.toLowerCase();
   if (["xenograft", "mouse", "mice", "in vivo"].some((term) => abstract.includes(term))) {
@@ -38,10 +44,11 @@ export function classifyStudyType(paper: ReportPaper): StudyType {
 }
 
 export function classifyEvidenceQuality(paper: ReportPaper): EvidenceQuality {
+  // Whatever its design, a preprint has not been peer reviewed.
+  if (isPreprint(paper)) return "Preliminary (preprint)";
   const studyType = classifyStudyType(paper);
   if (studyType === "Systematic review / meta-analysis" || studyType === "Randomized controlled trial") return "High";
   if (studyType === "Clinical study" || studyType === "In vitro + in vivo") return "Moderate";
-  if (truthy(paper.is_preprint)) return "Preliminary (preprint)";
   if (studyType === "In vivo") return "Moderate";
   return "Preliminary";
 }

@@ -41,10 +41,13 @@ test("study type and evidence quality follow publication type before keywords", 
     [{ publication_types: ["Randomized Controlled Trial"] }, "Randomized controlled trial"],
     [{ publication_types: ["Clinical Trial, Phase II"] }, "Clinical study"],
     [{ is_preprint: true, abstract: "in vivo" }, "Preprint"],
+    [{ publication_types: ["Journal Article", "Preprint"], abstract: "in vivo" }, "Preprint"],
     [{ abstract: "mice and a cell line" }, "In vitro + in vivo"],
     [{ abstract: "CRISPR screen" }, "In vitro"],
   ] as const) assert.equal(classifyStudyType(input as never), type);
-  assert.equal(classifyEvidenceQuality({ is_preprint: true }), "Preliminary (preprint)");
+  for (const type of ["Journal Article", "Randomized Controlled Trial"]) {
+    assert.equal(classifyEvidenceQuality({ publication_types: [type, "Preprint"], abstract: "mice" }), "Preliminary (preprint)");
+  }
   assert.equal(classifyEvidenceQuality({ abstract: "xenograft" }), "Moderate");
   assert.equal(classifyExperimentType("HeLa cells"), "in_vitro");
   assert.equal(classifyExperimentType("βHeLaX imaging"), "unclassified", "Keywords match whole words only");
