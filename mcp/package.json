@@ -3,6 +3,14 @@
   "version": "3.0.0",
   "description": "MCP server with PubMed, Zotero and Europe PMC tools and the literature skill, for Pi Roam and other MCP hosts.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fbraza/pi-cite.git",
+    "directory": "mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.19.0"

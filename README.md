@@ -57,4 +57,6 @@ npm run typecheck
 npm run build:mcp
 ```
 
+To release, set the same version in `package.json` and `mcp/package.json`, update the changelog, and push a tag such as `v3.0.0`. GitHub Actions publishes both packages.
+
 See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes.
