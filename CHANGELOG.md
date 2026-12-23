@@ -5,6 +5,7 @@
 ### Added
 
 - [`@fbraza/pi-cite-mcp`](mcp/README.md): the same tools and literature skill as an MCP server, for Pi Roam.
+- A GitHub Actions workflow publishes both packages to npm when a version tag such as `v3.0.0` is pushed.
 
 ### Breaking
 
