@@ -1,0 +1,51 @@
+# Publishes the Pi Roam plugin (plugin/) to npm when a tag such as plugin-v0.1.0 is pushed.
+# npm trusts this workflow (trusted publishing), so there is no token to store. Releases of the two pi-cite packages
+# are in publish.yml, by v4.1.0-style tags.
+name: Publish plugin
+
+on:
+  push:
+    tags: ["plugin-v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+  id-token: write # npm checks this workflow's identity with it
+
+concurrency: publish-plugin
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Check that the package, the manifest and the tag have one version
+        run: |
+          package=$(node -p "require('./package.json').version")
+          manifest=$(node -p "require('./plugin.json').version")
+          test "plugin-v$package" = "$GITHUB_REF_NAME" || { echo "::error::package.json is $package, the tag is $GITHUB_REF_NAME"; exit 1; }
+          test "$package" = "$manifest" || { echo "::error::plugin.json is $manifest, package.json is $package"; exit 1; }
+          grep -q "^## \\[$package\\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no ## [$package] heading"; exit 1; }
+
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:page
+
+      # A version already on npm is skipped, so a run that failed halfway can be run again.
+      - name: Publish
+        run: |
+          package=$(node -p "const p = require('./package.json'); p.name + '@' + p.version")
+          if npm view "$package" version >/dev/null 2>&1; then
+            echo "$package is already published"
+          else
+            npm publish
+          fi
