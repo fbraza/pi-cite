@@ -35,7 +35,7 @@ test("a report goes to literature_review/<name>/outputs with a review.json and a
       [review?.name, review?.topic, review?.mode, review?.queries, review?.paper_count, review?.artifact],
       [NAME, "NLRP3 in AD", "preclinical", ["q1"], 2, { status: "pending" }],
     );
-    assert.ok(review?.files.includes(join("outputs", "paper_summary_table.csv")));
+    assert.ok(review?.files.includes("outputs/paper_summary_table.csv"));
     assert.match(await readFile(info(cwd), "utf8"), /not online: pending/);
   });
 });
@@ -139,6 +139,43 @@ test("a review.json that cannot be read is reported and the others are still lis
     const { reviews, problems } = await listLiteratureReviews({}, cwd);
     assert.equal(reviews.length, 1);
     assert.equal(problems.length, 1);
-    assert.match(problems[0]!, /broken_review_folder\/review.json is not a valid review.json/);
+    assert.match(problems[0]!, /broken_review_folder.review\.json is not a valid review\.json \(\/: must have required properties/);
+  });
+});
+
+test("a bad expires_at is refused, since it would read online forever", async () => {
+  await withDirectory(async cwd => {
+    await report(cwd);
+    await assert.rejects(recordLiteratureReview({ ...online, expires_at: "in 30 days" }, cwd), /expires_at must be a date/);
+  });
+});
+
+test("an expired review is listed as not online, newest review first", async () => {
+  await withDirectory(async cwd => {
+    await report(cwd, { review_name: "first_review_of_the_pair" });
+    await report(cwd);
+    await recordLiteratureReview({ ...online, expires_at: "2000-01-01T00:00:00Z" }, cwd);
+    const { reviews } = await listLiteratureReviews({ unsynced: true }, cwd);
+    assert.deepEqual(reviews.map(entry => [entry.review.name, entry.status]), [[NAME, "expired"], ["first_review_of_the_pair", "pending"]]);
+  });
+});
+
+test("a review.json that cannot be read stops the report before it writes anything", async () => {
+  await withDirectory(async cwd => {
+    const folder = join(cwd, "literature_review", NAME);
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, "review.json"), "{ not json");
+    await assert.rejects(report(cwd), /review\.json is not valid JSON/);
+    assert.equal(existsSync(join(folder, "outputs")), false);
+    await writeFile(join(folder, "review.json"), JSON.stringify({ name: NAME, notes: "added by hand" }));
+    await assert.rejects(report(cwd), /not a valid review\.json/);
+  });
+});
+
+test("saving a review leaves no temporary file behind", async () => {
+  await withDirectory(async cwd => {
+    await report(cwd);
+    await recordLiteratureReview(online, cwd);
+    assert.equal(existsSync(join(cwd, "literature_review", NAME, "review.json.tmp")), false);
   });
 });
