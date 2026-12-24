@@ -30,6 +30,9 @@ export const LITERATURE_REPORT_PARAMS = Type.Object({
     description: "JSON file holding the papers: an array, or an object with a papers array such as the saved search_results.json.",
   })),
   topic: Type.Optional(Type.String({ description: "Review topic for the narrative heading." })),
+  synthesis_markdown: Type.Optional(Type.String({
+    description: "The review itself, written by you from the abstracts or excerpts you read: Markdown with numbered citations [1, 2] that match the table's # column; where studies agree and contradict each other, what is untested, hypotheses. It goes under a Synthesis heading between the generated summary and the table. Without it the report is only the generated counts and the table.",
+  })),
   experiments: Type.Optional(Type.Array(EXPERIMENT_SCHEMA, {
     description: "Curated experiment records (cell lines, assays, models, endpoints, findings), matched to papers by PMID, then DOI. Omit to extract them from titles and abstracts.",
   })),
@@ -78,6 +81,7 @@ export async function writeLiteratureReport(
   const report = buildReport({
     papers,
     topic: params.topic,
+    synthesis_markdown: params.synthesis_markdown,
     experiments: params.experiments as Experiment[] | undefined,
     full_text_requested: params.full_text_requested,
   });

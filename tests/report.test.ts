@@ -70,6 +70,15 @@ test("experiments are extracted per paper unless curated ones are given", () => 
   assert.equal(buildReport({ papers: [] }).files["experiment_extraction.csv"], undefined, "No papers, no files");
 });
 
+test("your synthesis goes under its own heading, between the generated summary and the table", () => {
+  const markdown = (synthesis_markdown?: string) => buildReport({ papers: [paper], topic: "NLRP3", synthesis_markdown }).files["literature_report.md"]!;
+  const written = markdown("Studies agree that X [1].");
+  assert.match(written, /Literature summary for[\s\S]*## Synthesis\n\nStudies agree that X \[1\]\.\n\n## Paper Summary Table/);
+  assert.doesNotMatch(markdown(), /## Synthesis/);
+  assert.doesNotMatch(markdown("  \n "), /## Synthesis/);
+  assert.equal(JSON.parse(buildReport({ papers: [paper], synthesis_markdown: "Text." }).files["analysis_object.json"]).synthesis_markdown, "Text.");
+});
+
 test("the report writes its files and returns their paths, with no table for no papers", async () => {
   await withDirectory(async cwd => {
     const result = await writeLiteratureReport({ papers: [paper], topic: "NLRP3", output_dir: "review" }, { cwd });

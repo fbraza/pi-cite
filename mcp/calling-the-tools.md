@@ -81,7 +81,7 @@ if (found.isError) throw new Error(found.content[0].text);
 const papers = pmids.map(pmid => found.structuredContent.papers.find(paper => paper.pmid === pmid));
 const report = await tools.mcp__cite__literature_report({
   review_name: "nlrp3_inhibition_alzheimers_mouse_models", base_dir: "/absolute/path/to/project", papers,
-  topic: "NLRP3 in Alzheimer's disease", queries: ["(NLRP3[tiab] OR ...) AND (\"Alzheimer Disease\"[mh] OR alzheimer*[tiab])"]
+  topic: "NLRP3 in Alzheimer's disease", synthesis_markdown: "Your review, with citations [1, 2] that match the table's # column.", queries: ["(NLRP3[tiab] OR ...) AND (\"Alzheimer Disease\"[mh] OR alzheimer*[tiab])"]
 });
 text(report.isError ? report.content[0].text : report.structuredContent.review);
 ```
