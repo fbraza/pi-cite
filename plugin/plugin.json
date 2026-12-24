@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "fbraza.pi-cite",
+	"version": "0.1.0",
+	"title": "Literature (pi-cite)",
+	"description": "Shows pi-cite's literature results in Pi Roam: a viewer for the papers in a saved search_results.json, and later a Literature side pane with the saved reviews and their Radius status."
+}
