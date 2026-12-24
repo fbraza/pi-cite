@@ -47,12 +47,9 @@ export function buildReport(params: ReportParams): ReportResult {
   const written = params.synthesis_markdown?.trim();
 
   const files: ReportFiles = {
-    "literature_report.md": [
-      "# Literature Report",
-      synthesis.narrative_markdown,
-      ...(written ? [`## Synthesis\n\n${written}`] : []),
-      rowsToMarkdown(rows),
-    ].join("\n\n"),
+    "literature_report.md": written
+      ? `${written}\n\n---\n\n## Appendix: screened papers\n\n${synthesis.narrative_markdown}\n\n${rowsToMarkdown(rows)}`
+      : `# Literature Report\n\n${synthesis.narrative_markdown}\n\n${rowsToMarkdown(rows)}`,
     "analysis_object.json": JSON.stringify({ topic, papers: params.papers, experiments, synthesis, synthesis_markdown: written, table_rows: rows }, null, 2),
   };
   // Like write_csv, no table files are produced for an empty paper set.

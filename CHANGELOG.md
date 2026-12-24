@@ -4,7 +4,7 @@
 
 ### Added
 
-- `literature_report` takes `synthesis_markdown`: the review itself, written by the agent. It goes under a "Synthesis" heading between the generated summary and the table. Before, the skill had the agent edit `literature_report.md` after the tool wrote it, so a report written without that step was only counts and a table, and writing it again erased the edit. The skill now writes the synthesis first and passes it in.
+- `literature_report` takes `synthesis_markdown`: the review itself, written by the agent for the user's question. It becomes the text of `literature_report.md`, and the generated counts and per-paper table follow it as an appendix. Before, the report was only those counts and the table, and the skill had the agent edit the file afterwards, which writing the report again erased. The skill now describes the structure of a good review (scope, bottom line, evidence grading, a section per theme, gaps, search log) and has the agent pass it in.
 
 ### Changed
 
