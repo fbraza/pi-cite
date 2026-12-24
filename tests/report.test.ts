@@ -15,11 +15,11 @@ const paper = { pmid: "12345", doi: "10.1000/example", title: "Example paper", a
 
 test("table columns stay as the skill documents them", () => {
   const start = ["#", "PMID/DOI", "In Zotero", "Authors (year)", "Key Message", "Key Results", "Key Methods", "Study Type", "Evidence Quality"];
+  const experiment = ["Experiment Type", "Model System", "Assay/Endpoint", "Finding Direction"];
   const end = ["DOI", "Access Link"];
   const columns = (...args: Parameters<typeof buildTableRows>) => Object.keys(buildTableRows(...args)[0]!);
-  assert.deepEqual(columns([paper]), [...start, ...end]);
-  assert.deepEqual(columns([paper], [], "preclinical"), [...start, "Experiment Type", "Model System", "Assay/Endpoint", "Finding Direction", ...end]);
-  assert.deepEqual(columns([{ ...paper, evidence_source: "PubMed abstract" }], [], "general", true), [...start, ...end, "Evidence Source"]);
+  assert.deepEqual(columns([paper]), [...start, ...experiment, ...end]);
+  assert.deepEqual(columns([{ ...paper, evidence_source: "PubMed abstract" }], [], true), [...start, ...experiment, ...end, "Evidence Source"]);
 });
 
 test("ownership shows Unknown, not No, for a paper that was never checked", () => {
@@ -53,26 +53,26 @@ test("study type and evidence quality follow publication type before keywords", 
   assert.equal(classifyExperimentType("βHeLaX imaging"), "unclassified", "Keywords match whole words only");
 });
 
-test("preclinical experiments are extracted per paper unless curated ones are given", () => {
+test("experiments are extracted per paper unless curated ones are given", () => {
   const abstract = "MCF-7 cells were transfected and MTT assays showed that knockdown significantly reduced growth in vitro. "
     + "In nude mice, xenograft tumor volume was significantly reduced after treatment in vivo.";
   // Without identifiers, experiments still reach their own paper.
-  const extracted = buildReport({ papers: [{ title: "First", abstract }, { title: "Mice in vivo" }], mode: "preclinical" });
+  const extracted = buildReport({ papers: [{ title: "First", abstract }, { title: "Mice in vivo" }] });
   assert.deepEqual(extracted.synthesis.experiment_type_breakdown, { both: 1, in_vivo: 1 });
   const rows = extracted.files["paper_summary_table.csv"]!.split("\r\n");
   assert.match(rows[1]!, /,both,MCF-7,/);
   assert.match(rows[2]!, /,in_vivo,,/);
 
-  const experiment = { ...extracted.experiments![0]!, pmid: paper.pmid, cell_lines: "Curated line" };
-  const curated = buildReport({ papers: [paper], mode: "preclinical", experiments: [experiment] });
+  const experiment = { ...extracted.experiments[0]!, pmid: paper.pmid, cell_lines: "Curated line" };
+  const curated = buildReport({ papers: [paper], experiments: [experiment] });
   assert.match(curated.files["paper_summary_table.csv"]!, /,both,Curated line,/);
   assert.match(curated.files["experiment_extraction.csv"]!, /Curated line/);
-  assert.equal(buildReport({ papers: [paper] }).files["experiment_extraction.csv"], undefined);
+  assert.equal(buildReport({ papers: [] }).files["experiment_extraction.csv"], undefined, "No papers, no files");
 });
 
 test("the report writes its files and returns their paths, with no table for no papers", async () => {
   await withDirectory(async cwd => {
-    const result = await writeLiteratureReport({ papers: [paper], topic: "NLRP3", output_dir: "review", mode: "preclinical" }, { cwd });
+    const result = await writeLiteratureReport({ papers: [paper], topic: "NLRP3", output_dir: "review" }, { cwd });
     assert.deepEqual(Object.keys(result.files).sort(), ["analysis_object.json", "experiment_extraction.csv", "literature_report.md", "paper_summary_table.csv"]);
     for (const [name, path] of Object.entries(result.files)) assert.equal(path, join(cwd, "review", name));
     assert.match(await readFile(result.files["literature_report.md"], "utf8"), /NLRP3[\s\S]*Example paper/);

@@ -192,9 +192,9 @@ export const LITERATURE_REPORT_OUTPUT = Type.Object({
   output_dir: Type.String({ description: "Absolute directory the files were written to." }),
   files: Type.Object({
     "literature_report.md": Type.String(),
-    "analysis_object.json": Type.String({ description: "Topic, mode, papers, experiments, synthesis and table rows." }),
+    "analysis_object.json": Type.String({ description: "Topic, papers, experiments, synthesis and table rows." }),
     "paper_summary_table.csv": Type.Optional(Type.String({ description: "Absent when there are no papers." })),
-    "experiment_extraction.csv": Type.Optional(Type.String({ description: "Present in preclinical mode: the extracted or supplied experiments." })),
+    "experiment_extraction.csv": Type.Optional(Type.String({ description: "The extracted or supplied experiments. Absent when there are no papers." })),
   }, { additionalProperties: false, description: "Absolute path of each written file, keyed by file name." }),
   rows: Type.Integer({ minimum: 0, description: "Summary table rows." }),
   synthesis: Type.Object({
@@ -206,19 +206,18 @@ export const LITERATURE_REPORT_OUTPUT = Type.Object({
       Type.Array(Type.Integer(), { minItems: 2, maxItems: 2, description: "First and last year." }),
       Type.Null(),
     ]),
-    mode: Type.Union([Type.Literal("general"), Type.Literal("preclinical")]),
     topic: Type.String(),
     narrative_markdown: Type.String(),
     experiment_type_breakdown: Type.Optional(counts),
     model_systems: Type.Optional(counts),
   }, { additionalProperties: false }),
-  extraction: Type.Optional(Type.Object({
+  extraction: Type.Object({
     processed: Type.Integer({ minimum: 0 }),
     in_vitro: Type.Integer({ minimum: 0 }),
     in_vivo: Type.Integer({ minimum: 0 }),
     both: Type.Integer({ minimum: 0 }),
     unclassified: Type.Integer({ minimum: 0 }),
-  }, { additionalProperties: false, description: "Papers per experiment type, in preclinical mode." })),
+  }, { additionalProperties: false, description: "Papers per experiment type." }),
   review: Type.Optional(REVIEW_ENTRY_SCHEMA),
 }, { additionalProperties: false });
 

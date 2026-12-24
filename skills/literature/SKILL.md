@@ -1,6 +1,6 @@
 ---
 name: literature
-description: Unified literature search, verification, and synthesis workflow for scientific questions. Use when any biological claim needs a verified citation, when reviewing a gene/pathway/disease/drug/target, when surveying preclinical evidence for a target in a disease, when checking novelty, or when turning a paper set into a structured hypothesis synthesis.
+description: Unified literature search, verification, and synthesis workflow for scientific questions. Use when any biological claim needs a verified citation, when reviewing a gene/pathway/disease/drug/target, when surveying the evidence on a question, when checking novelty, or when turning a paper set into a structured hypothesis synthesis.
 allowed-tools: read write codemode literature_search pubmed_search zotero_search europe_pmc_fulltext literature_report literature_reviews literature_review_record mcp__cite__*
 starting-prompt: Conduct a literature review on my research topic with verified citations, structured synthesis, and a per-paper summary table.
 ---
@@ -37,7 +37,7 @@ First read `references/calling-the-tools.md` (how to call the tools here) and `r
 ## 4. Screen
 
 - Rank by relevance, then study design, then date. Synthesise the top 20 unless the user wants more.
-- For preclinical questions, keep studies that perturb the target.
+- Keep papers that test the question, not ones that only mention it.
 - Drop papers whose `publication_types` include `Retracted Publication`, and say so. Label preprints.
 
 ## 5. Full text, only if the user asked
@@ -56,7 +56,7 @@ Call `europe_pmc_fulltext` for the 5 most important papers, never more than 10, 
 
 Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own.
 
-For a preclinical review, `mode: "preclinical"` adds the experiment type, model, assay and finding of each paper. These come from keywords in the abstract, so check them; pass corrected `experiments` to replace them.
+The table gives each paper's study type, evidence rating, experiment type, model system, assay or endpoint, and finding. They come from publication types and keywords in the abstract, so check them against what you read; pass corrected `experiments` to replace the experiment details.
 
 ## 7. Publish, only when Radius is available
 

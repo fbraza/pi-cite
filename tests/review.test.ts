@@ -24,7 +24,7 @@ test("a review name is 3 to 7 lowercase words joined by underscores", () => {
 
 test("a report goes to literature_review/<name>/outputs with a review.json and an .INFO", async () => {
   await withDirectory(async cwd => {
-    const result = await report(cwd, { mode: "preclinical" });
+    const result = await report(cwd);
     const folder = join(cwd, "literature_review", NAME);
     assert.equal(result.output_dir, join(folder, "outputs"));
     assert.equal(result.files["literature_report.md"], join(folder, "outputs", "literature_report.md"));
@@ -32,8 +32,8 @@ test("a report goes to literature_review/<name>/outputs with a review.json and a
 
     const review = await readReview(folder);
     assert.deepEqual(
-      [review?.name, review?.topic, review?.mode, review?.queries, review?.paper_count, review?.artifact],
-      [NAME, "NLRP3 in AD", "preclinical", ["q1"], 2, { status: "pending" }],
+      [review?.name, review?.topic, review?.queries, review?.paper_count, review?.artifact],
+      [NAME, "NLRP3 in AD", ["q1"], 2, { status: "pending" }],
     );
     assert.ok(review?.files.includes("outputs/paper_summary_table.csv"));
     assert.match(await readFile(info(cwd), "utf8"), /not online: pending/);

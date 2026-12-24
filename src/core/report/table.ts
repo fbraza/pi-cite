@@ -1,6 +1,6 @@
 /** The unified per-paper summary table, ported from the skill's generate_table.py. */
 import { classifyEvidenceQuality, classifyStudyType } from "./synthesis.ts";
-import { or, pySplit, pyStrip, truthy, type Experiment, type ReportMode, type ReportPaper, type TableRow } from "./types.ts";
+import { or, pySplit, pyStrip, truthy, type Experiment, type ReportPaper, type TableRow } from "./types.ts";
 
 function authorsYear(paper: ReportPaper): string {
   let authors: readonly unknown[] = [];
@@ -68,7 +68,6 @@ export class MissingEvidenceSourceError extends Error {}
 export function buildTableRows(
   papers: readonly ReportPaper[],
   experiments?: readonly Partial<Experiment>[],
-  mode: ReportMode = "general",
   fullTextRequested = false,
   alignedExperiments = false,
 ): TableRow[] {
@@ -103,12 +102,10 @@ export function buildTableRows(
       "Study Type": classifyStudyType(paper),
       "Evidence Quality": classifyEvidenceQuality(paper),
     };
-    if (mode === "preclinical") {
-      row["Experiment Type"] = exp.experiment_type ?? "";
-      row["Model System"] = String(or<unknown>(exp.cell_lines, exp.animal_models, "") ?? "");
-      row["Assay/Endpoint"] = [exp.assays ?? "", exp.endpoints ?? ""].filter(truthy).join("; ");
-      row["Finding Direction"] = exp.key_findings ?? "";
-    }
+    row["Experiment Type"] = exp.experiment_type ?? "";
+    row["Model System"] = String(or<unknown>(exp.cell_lines, exp.animal_models, "") ?? "");
+    row["Assay/Endpoint"] = [exp.assays ?? "", exp.endpoints ?? ""].filter(truthy).join("; ");
+    row["Finding Direction"] = exp.key_findings ?? "";
     row["DOI"] = String(paper.doi || "");
     row["Access Link"] = accessLink(paper);
     if (fullTextRequested) row["Evidence Source"] = pyStrip(String(paper.evidence_source));

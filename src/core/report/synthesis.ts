@@ -1,10 +1,9 @@
 /**
  * Unified literature synthesis helpers, ported from the skill's synthesis.py.
  *
- * Combines general literature review summarisation with the preclinical extraction summary used
- * by the merged literature workflow.
+ * Combines the literature review summary with the summary of the experiments extracted from each paper.
  */
-import { or, pyDecimal, truthy, type Experiment, type ReportMode, type ReportPaper } from "./types.ts";
+import { or, pyDecimal, truthy, type Experiment, type ReportPaper } from "./types.ts";
 
 export type StudyType =
   | "Systematic review / meta-analysis"
@@ -105,7 +104,6 @@ export function generateNarrative(papers: readonly ReportPaper[], topic = ""): s
 }
 
 export type Synthesis = PaperSummary & {
-  mode: ReportMode;
   topic: string;
   narrative_markdown: string;
   experiment_type_breakdown?: Record<string, number>;
@@ -116,11 +114,9 @@ export function synthesizeLiterature(
   papers: readonly ReportPaper[],
   experiments: readonly Experiment[] | undefined,
   topic = "",
-  mode: ReportMode = "general",
 ): Synthesis {
   const synthesis: Synthesis = {
     ...summarizePapers(papers),
-    mode,
     topic,
     narrative_markdown: generateNarrative(papers, topic),
   };

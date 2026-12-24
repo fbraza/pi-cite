@@ -123,7 +123,7 @@ export const literatureReportTool = defineTool({
   name: "literature_report",
   label: "Literature Report",
   description:
-    "Write the literature report for screened papers to literature_review/<review_name>/outputs/: narrative summary (literature_report.md), per-paper summary table (Markdown and paper_summary_table.csv), analysis_object.json and, in preclinical mode, experiment_extraction.csv. Also saves review.json, which tracks whether the report is online as a Radius artifact.",
+    "Write the literature report for screened papers to literature_review/<review_name>/outputs/: narrative summary (literature_report.md), per-paper summary table (Markdown and paper_summary_table.csv), analysis_object.json and experiment_extraction.csv. Also saves review.json, which tracks whether the report is online as a Radius artifact.",
   parameters: LITERATURE_REPORT_PARAMS,
   outputSchema: LITERATURE_REPORT_OUTPUT,
   annotations: LITERATURE_REPORT_ANNOTATIONS,

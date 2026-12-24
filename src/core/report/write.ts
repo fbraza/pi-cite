@@ -30,11 +30,8 @@ export const LITERATURE_REPORT_PARAMS = Type.Object({
     description: "JSON file holding the papers: an array, or an object with a papers array such as the saved search_results.json.",
   })),
   topic: Type.Optional(Type.String({ description: "Review topic for the narrative heading." })),
-  mode: Type.Optional(Type.Union([Type.Literal("general"), Type.Literal("preclinical")], {
-    description: "general (default) or preclinical, which adds experiment columns and experiment_extraction.csv.",
-  })),
   experiments: Type.Optional(Type.Array(EXPERIMENT_SCHEMA, {
-    description: "Curated preclinical experiment records, matched to papers by PMID, then DOI. Omit to extract them from titles and abstracts.",
+    description: "Curated experiment records (cell lines, assays, models, endpoints, findings), matched to papers by PMID, then DOI. Omit to extract them from titles and abstracts.",
   })),
   full_text_requested: Type.Optional(Type.Boolean({
     description: "Adds the Evidence Source column; every paper must then carry evidence_source.",
@@ -81,7 +78,6 @@ export async function writeLiteratureReport(
   const report = buildReport({
     papers,
     topic: params.topic,
-    mode: params.mode,
     experiments: params.experiments as Experiment[] | undefined,
     full_text_requested: params.full_text_requested,
   });
@@ -100,7 +96,6 @@ export async function writeLiteratureReport(
   }
   const saved = review && await saveReport(review, {
     topic: params.topic ?? review.name.replaceAll("_", " "),
-    mode: report.synthesis.mode,
     queries: params.queries ?? [],
     paper_count: papers.length,
     files: Object.keys(files).map(file => `outputs/${file}`),
@@ -110,7 +105,7 @@ export async function writeLiteratureReport(
     files: files as LiteratureReportOutput["files"],
     rows: report.rows,
     synthesis: report.synthesis,
-    ...(report.extraction ? { extraction: report.extraction } : {}),
+    extraction: report.extraction,
     ...(saved ? { review: saved } : {}),
   };
 }
