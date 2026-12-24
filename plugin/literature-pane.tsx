@@ -2,7 +2,7 @@
 // each with where its report is online, and the papers of a review's search_results.json. It reads the machine's files
 // as the Files pane does; nothing is kept here.
 
-import { Button, Stack, Text } from "@earendil-works/elanor-react";
+import { Text } from "@earendil-works/elanor-react";
 import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
 import { Files } from "@earendil-works/pi-roam/v1/files";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
@@ -12,6 +12,7 @@ import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useState } from "react";
 import { useLoaded } from "./load.ts";
 import { messages } from "./messages.ts";
+import styles from "./pane.module.css";
 import { type ReviewFiles, readPapers, readReviews } from "./review-files.ts";
 import { PaperCard, ReviewRow } from "./review-views.tsx";
 import { type Paper, type Review, reviewStatus } from "./reviews.ts";
@@ -68,17 +69,17 @@ function Reviews({ files, folder }: { readonly files: ReviewFiles; readonly fold
 	const current = reviews.find((entry) => entry.review.name === open);
 	if (current !== undefined) {
 		return (
-			<Stack gap="small">
-				<Button hierarchy="secondary" onClick={() => setOpen(undefined)}>
-					{t("back")}
-				</Button>
+			<div className={styles.list}>
+				<button className={styles.back} onClick={() => setOpen(undefined)} type="button">
+					← {t("back")}
+				</button>
 				<ReviewPapers files={files} folder={current.folder} review={current.review} />
-			</Stack>
+			</div>
 		);
 	}
 	if (reviews.length === 0) return <Text>{t("noReviews")}</Text>;
 	return (
-		<Stack gap="small">
+		<div className={styles.list}>
 			{reviews.map(({ review }) => (
 				<ReviewRow
 					key={review.name}
@@ -87,7 +88,7 @@ function Reviews({ files, folder }: { readonly files: ReviewFiles; readonly fold
 					status={reviewStatus(review, now)}
 				/>
 			))}
-		</Stack>
+		</div>
 	);
 }
 
@@ -106,13 +107,13 @@ function ReviewPapers({
 	if (loaded.kind === "failed") return <ErrorLine text={t("failed", loaded.error)} />;
 	const papers: readonly Paper[] | undefined = loaded.value;
 	return (
-		<Stack gap="small">
-			<Text>{review.topic}</Text>
+		<div className={styles.list}>
+			<h3 className={styles.heading}>{review.topic}</h3>
 			{papers === undefined ? (
 				<Text>{t("noPapers")}</Text>
 			) : (
 				papers.map((paper, index) => <PaperCard key={paper.pmid ?? index} paper={paper} />)
 			)}
-		</Stack>
+		</div>
 	);
 }

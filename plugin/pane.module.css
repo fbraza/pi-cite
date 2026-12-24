@@ -1,0 +1,127 @@
+/* The Literature pane: its list of reviews and its paper cards. Elanor's tokens only. */
+
+.list {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+/* A review: a quiet row under a hairline, not a box. */
+.review {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	border: none;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.topic {
+	font-weight: 600;
+}
+
+.review:hover .topic {
+	text-decoration: underline;
+}
+
+.meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.back {
+	align-self: flex-start;
+	padding: var(--semantic-dimension-space-padding-xx-small) 0;
+	border: none;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
+
+.back:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.heading {
+	margin: 0;
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+	font-weight: 600;
+}
+
+/* A paper: its lines under a hairline. */
+.paper {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.title {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.authors {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.journal {
+	font-style: italic;
+}
+
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block-start: var(--semantic-dimension-space-padding-xx-small);
+}
+
+.tag {
+	padding: 0 var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+
+.positive {
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-text-on-secondary-fill-positive);
+	font-weight: 600;
+}
+
+.information {
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-secondary-information);
+	color: var(--semantic-color-text-on-secondary-fill-information);
+}
+
+.warning {
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+}
+
+.negative {
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-secondary-negative);
+	color: var(--semantic-color-text-on-secondary-fill-negative);
+}
