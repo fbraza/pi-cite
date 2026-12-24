@@ -1,7 +1,7 @@
 ---
 name: literature
 description: Unified literature search, verification, and synthesis workflow for scientific questions. Use when any biological claim needs a verified citation, when reviewing a gene/pathway/disease/drug/target, when surveying preclinical evidence for a target in a disease, when checking novelty, or when turning a paper set into a structured hypothesis synthesis.
-allowed-tools: read write codemode literature_search pubmed_search zotero_search europe_pmc_fulltext literature_report mcp__cite__*
+allowed-tools: read write codemode literature_search pubmed_search zotero_search europe_pmc_fulltext literature_report literature_reviews literature_review_record mcp__cite__*
 starting-prompt: Conduct a literature review on my research topic with verified citations, structured synthesis, and a per-paper summary table.
 ---
 
@@ -20,9 +20,9 @@ Go from a question to a cited answer: scope, search, screen, synthesise.
 
 Settle the question, species, study types and period, and whether the user asked for full text. Ask one short round of questions only if the answer would change the search. Otherwise assume all dates, species and designs, and abstracts only.
 
-## 2. Folder
+## 2. Name the review
 
-Save everything in a new folder, `results/literature_review/<subject>/`, with a short snake_case subject such as `trained_immunity_in_transplantation`. Never reuse or overwrite an earlier review's folder: choose a more specific subject.
+Sum up the search as a `review_name`: 3 to 7 lowercase words joined by underscores, such as `nlrp3_inhibition_alzheimers_mouse_models`. Everything is saved in the project folder under `literature_review/<review_name>/outputs/`. The same name updates that review, so reuse a name only to redo it; a different question gets a different name.
 
 ## 3. Search
 
@@ -50,13 +50,24 @@ Call `europe_pmc_fulltext` for the 5 most important papers, never more than 10, 
 
 ## 6. Synthesise and report
 
-1. Call `literature_report` with the folder and the screened papers in citation order. It writes `literature_report.md`, `paper_summary_table.csv` and `analysis_object.json`. If the user asked for full text, set `full_text_requested: true`.
+1. Call `literature_report` with the `review_name`, the screened papers in citation order, the `topic`, and the `queries` you ran. It writes `literature_report.md`, `paper_summary_table.csv` and `analysis_object.json` to `outputs/`, and a `review.json` beside it. If the user asked for full text, set `full_text_requested: true`.
 2. Write your synthesis into `literature_report.md`, between the generated summary and the table, with numbered citations such as `[1, 2]` that match the table's `#` column. Leave the table as generated.
-3. Tell the user which folder and files you wrote.
+3. Publish the report if Radius is available (section 7), then tell the user which folder and files you wrote.
 
 Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own.
 
 For a preclinical review, `mode: "preclinical"` adds the experiment type, model, assay and finding of each paper. These come from keywords in the abstract, so check them; pass corrected `experiments` to replace them.
+
+## 7. Publish, only when Radius is available
+
+Do this only if you have the Radius tools `mcp__radius__artifacts_create` and `mcp__radius__artifacts_versions_publish`. Without them the review stays local, which is complete: say nothing about Radius.
+
+1. After you have written your synthesis into `literature_report.md`, publish that file as Markdown with `visibility: "private"` and the review's topic as the `title`. In code mode, read the file and publish it in one script, so the text does not pass through your context.
+2. First time: `artifacts_create`. If `review.json` already has an artifact `id` (the result of `literature_report`, or `literature_reviews`): `artifacts_versions_publish` with that id as `slug`, and a `note` saying what changed.
+3. Record the outcome with `literature_review_record`: `online` with `artifact_id` (`artifact.id`), `artifact_url` (`artifact.url`), `version` (`artifact.latest_version`) and `expires_at`; or `failed` with the error. Don't retry in a loop: tell the user, and the review stays pending.
+4. Reports expire on Radius (`expires_at`). The local files are the record; publish again to renew.
+
+To catch up on earlier reviews, call `literature_reviews` with `unsynced: true` and publish each one the same way.
 
 ## Weighing evidence
 

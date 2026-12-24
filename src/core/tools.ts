@@ -9,16 +9,25 @@ import { LITERATURE_SEARCH_PARAMS, searchLiterature } from "./literature-search.
 import {
   EUROPE_PMC_OUTPUT,
   LITERATURE_REPORT_OUTPUT,
+  LITERATURE_REVIEW_RECORD_OUTPUT,
+  LITERATURE_REVIEWS_OUTPUT,
   LITERATURE_SEARCH_OUTPUT,
   PUBMED_SEARCH_OUTPUT,
   ZOTERO_SEARCH_OUTPUT,
 } from "./output-schemas.ts";
 import { PUBMED_SEARCH_PARAMS, searchPubmed } from "./pubmed.ts";
+import {
+  listLiteratureReviews,
+  LITERATURE_REVIEW_RECORD_PARAMS,
+  LITERATURE_REVIEWS_PARAMS,
+  recordLiteratureReview,
+} from "./report/review-tools.ts";
 import { LITERATURE_REPORT_PARAMS, writeLiteratureReport, type WriteReportContext } from "./report/write.ts";
 import { formatPaperText } from "./shared.ts";
 import {
   LITERATURE_ANNOTATIONS,
   LITERATURE_REPORT_ANNOTATIONS,
+  LITERATURE_REVIEWS_ANNOTATIONS,
   type LiteratureToolName,
   type ToolHints,
 } from "./tool-metadata.ts";
@@ -114,12 +123,40 @@ export const literatureReportTool = defineTool({
   name: "literature_report",
   label: "Literature Report",
   description:
-    "Write the literature report for screened papers to a review folder: narrative summary (literature_report.md), per-paper summary table (Markdown and paper_summary_table.csv), analysis_object.json and, in preclinical mode, experiment_extraction.csv.",
+    "Write the literature report for screened papers to literature_review/<review_name>/outputs/: narrative summary (literature_report.md), per-paper summary table (Markdown and paper_summary_table.csv), analysis_object.json and, in preclinical mode, experiment_extraction.csv. Also saves review.json, which tracks whether the report is online as a Radius artifact.",
   parameters: LITERATURE_REPORT_PARAMS,
   outputSchema: LITERATURE_REPORT_OUTPUT,
   annotations: LITERATURE_REPORT_ANNOTATIONS,
   async run(params, context) {
     const result = await writeLiteratureReport(params, context);
+    return { data: result, text: JSON.stringify(result, null, 2), details: {} };
+  },
+});
+
+export const literatureReviewsTool = defineTool({
+  name: "literature_reviews",
+  label: "Literature Reviews",
+  description:
+    "List the saved reviews in literature_review/ with their paper count and whether the report is online as a Radius artifact (pending, online, failed or expired). Use unsynced to find reviews that still need publishing.",
+  parameters: LITERATURE_REVIEWS_PARAMS,
+  outputSchema: LITERATURE_REVIEWS_OUTPUT,
+  annotations: LITERATURE_REVIEWS_ANNOTATIONS,
+  async run(params, context) {
+    const result = await listLiteratureReviews(params, context.cwd);
+    return { data: result, text: JSON.stringify(result, null, 2), details: {} };
+  },
+});
+
+export const literatureReviewRecordTool = defineTool({
+  name: "literature_review_record",
+  label: "Record Literature Review Upload",
+  description:
+    "Record the result of publishing a review's report as a Radius artifact: online with its id, url and version, or failed with the error. Updates review.json and the .INFO note. This tool never uploads anything itself.",
+  parameters: LITERATURE_REVIEW_RECORD_PARAMS,
+  outputSchema: LITERATURE_REVIEW_RECORD_OUTPUT,
+  annotations: LITERATURE_REPORT_ANNOTATIONS,
+  async run(params, context) {
+    const result = await recordLiteratureReview(params, context.cwd);
     return { data: result, text: JSON.stringify(result, null, 2), details: {} };
   },
 });
@@ -131,4 +168,6 @@ export const literatureTools = [
   zoteroSearchTool,
   europePmcFulltextTool,
   literatureReportTool,
+  literatureReviewsTool,
+  literatureReviewRecordTool,
 ] as const;

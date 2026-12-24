@@ -89,7 +89,7 @@ function freshState(): ExposureState {
     version: 1,
     preferences: {
       literature_search: "auto", pubmed_search: "auto", zotero_search: "auto", europe_pmc_fulltext: "auto",
-      literature_report: "auto",
+      literature_report: "auto", literature_reviews: "auto", literature_review_record: "auto",
     },
     configured: {},
     active: [],

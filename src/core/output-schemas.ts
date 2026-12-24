@@ -1,4 +1,5 @@
 import { Type, type Static } from "typebox";
+import { REVIEW_ENTRY_SCHEMA } from "./report/review.ts";
 
 /** Public data contracts. UI event histories and display previews are not tool outputs. */
 export const PAPER_RECORD_SCHEMA = Type.Object({
@@ -218,6 +219,14 @@ export const LITERATURE_REPORT_OUTPUT = Type.Object({
     both: Type.Integer({ minimum: 0 }),
     unclassified: Type.Integer({ minimum: 0 }),
   }, { additionalProperties: false, description: "Papers per experiment type, in preclinical mode." })),
+  review: Type.Optional(REVIEW_ENTRY_SCHEMA),
 }, { additionalProperties: false });
 
 export type LiteratureReportOutput = Static<typeof LITERATURE_REPORT_OUTPUT>;
+
+export const LITERATURE_REVIEWS_OUTPUT = Type.Object({
+  reviews: Type.Array(REVIEW_ENTRY_SCHEMA, { description: "Newest first." }),
+  problems: Type.Array(Type.String(), { description: "Review folders whose review.json could not be read." }),
+}, { additionalProperties: false });
+
+export const LITERATURE_REVIEW_RECORD_OUTPUT = Type.Object({ review: REVIEW_ENTRY_SCHEMA }, { additionalProperties: false });

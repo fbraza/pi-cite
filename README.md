@@ -28,7 +28,8 @@ Both read two optional environment variables: `NCBI_API_KEY` for faster PubMed a
 - **`pubmed_search`**: PubMed only.
 - **`zotero_search`**: your Zotero library, by title, creator, year or full text.
 - **`europe_pmc_fulltext`**: sections of an open-access article, by DOI, PMID or PMCID.
-- **`literature_report`**: a report, a per-paper table, and extracted experiments for preclinical reviews.
+- **`literature_report`**: a report, a per-paper table, and extracted experiments for preclinical reviews, saved in `literature_review/<review_name>/` with a `review.json`.
+- **`literature_reviews`** and **`literature_review_record`**: list the saved reviews, and record whether each is online as a Radius artifact (Pi Roam with Radius). Without Radius, reviews stay local.
 - **Literature skill**: focused queries, verified citations and evidence-based synthesis. Full text only when you ask for it.
 
 ## Example

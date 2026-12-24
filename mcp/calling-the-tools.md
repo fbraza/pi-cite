@@ -11,11 +11,13 @@ Submit at most two searches at a time. If `providers.zotero.reason` says the lib
 
 ## Search, save, and print a selection
 
-Use the **absolute** path of the review folder.
+Use the **absolute** path of the project folder as `baseDir`.
 
 ```js
 // @options: {"max_output_tokens": 6000, "timeout_ms": 180000}
-const reviewDir = "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease";
+const baseDir = "/absolute/path/to/project";
+const reviewName = "nlrp3_inhibition_alzheimers_mouse_models";
+const outputsDir = `${baseDir}/literature_review/${reviewName}/outputs`;
 const topic = '(NLRP3[tiab] OR "NLR Family, Pyrin Domain-Containing 3 Protein"[mh]) AND ("Alzheimer Disease"[mh] OR alzheimer*[tiab])';
 const queries = [
   topic,
@@ -36,7 +38,7 @@ for (let start = 0; start < queries.length; start += 2) {
 }
 // Every paper comes from PubMed, so its PMID identifies it across searches.
 const papers = [...new Map(searches.flatMap(search => search.papers).map(paper => [paper.pmid, paper])).values()];
-const savedPath = `${reviewDir}/search_results.json`;
+const savedPath = `${outputsDir}/search_results.json`;
 await tools.write({ path: savedPath, content: JSON.stringify({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, papers }, null, 2) });
 text({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, merged: papers.length, savedPath });
 text(papers.map(({ pmid, title, year, publication_types, in_zotero }) => ({ pmid, title, year, publication_types, in_zotero })));
@@ -70,7 +72,7 @@ for (const identifier of ["PMC8823704", "PMC8688424"]) {
 
 ## Report
 
-The report is written on the machine the server runs on, so `output_dir` must be an absolute path there; a session working on another machine doesn't see those files. Fetch the screened papers by PMID and pass them in citation order:
+The report is written on the machine the server runs on, so `base_dir` must be an absolute path there; a session working on another machine doesn't see those files. Fetch the screened papers by PMID and pass them in citation order:
 
 ```js
 const pmids = ["23254930", "40938771"];
@@ -78,7 +80,33 @@ const found = await tools.mcp__cite__literature_search({ pubmed_query: pmids.map
 if (found.isError) throw new Error(found.content[0].text);
 const papers = pmids.map(pmid => found.structuredContent.papers.find(paper => paper.pmid === pmid));
 const report = await tools.mcp__cite__literature_report({
-  output_dir: "/absolute/path/results/literature_review/nlrp3_in_alzheimer_disease", papers, topic: "NLRP3 in Alzheimer's disease"
+  review_name: "nlrp3_inhibition_alzheimers_mouse_models", base_dir: "/absolute/path/to/project", papers, topic: "NLRP3 in Alzheimer's disease"
 });
-text(report.isError ? report.content[0].text : report.structuredContent.files);
+text(report.isError ? report.content[0].text : report.structuredContent.review);
+```
+
+## Publish to Radius
+
+Only with the Radius tools. Publish the finished `literature_report.md` (your synthesis already written into it) and record the outcome, in one script so the text stays out of your context. A review that has an artifact id gets a new version; a failure is recorded, not retried.
+
+```js
+const baseDir = "/absolute/path/to/project";
+const reviewName = "nlrp3_inhibition_alzheimers_mouse_models";
+const { structuredContent } = await tools.mcp__cite__literature_reviews({ base_dir: baseDir });
+const { folder, review } = structuredContent.reviews.find(entry => entry.review.name === reviewName);
+const content = await tools.read({ path: `${folder}/outputs/literature_report.md` });
+
+let record;
+try {
+  const published = review.artifact.id
+    ? await tools.mcp__radius__artifacts_versions_publish({ slug: review.artifact.id, content_type: "text/markdown", content, note: "Updated review" })
+    : await tools.mcp__radius__artifacts_create({ title: review.topic, visibility: "private", content_type: "text/markdown", content });
+  if (published.isError) throw new Error(published.content[0].text);
+  const { id, url, latest_version, expires_at } = published.structuredContent.artifact;
+  record = { status: "online", artifact_id: id, artifact_url: url, version: latest_version, expires_at };
+} catch (error) {
+  record = { status: "failed", error: String(error) };
+}
+const recorded = await tools.mcp__cite__literature_review_record({ review_name: reviewName, base_dir: baseDir, ...record });
+text(recorded.isError ? recorded.content[0].text : recorded.structuredContent.review);
 ```

@@ -5,6 +5,8 @@ import { credentialsFromEnv } from "../core/context.ts";
 import {
   europePmcFulltextTool,
   literatureReportTool,
+  literatureReviewRecordTool,
+  literatureReviewsTool,
   literatureSearchTool,
   pubmedSearchTool,
   zoteroSearchTool,
@@ -77,13 +79,15 @@ export function createEuropePmcFulltextTool() {
 /** Report files share Pi's per-path queue with its write and edit tools. */
 const withFile: ToolContext["withFile"] = (path, write) => withFileMutationQueue(path, write);
 
-export function createLiteratureReportTool() {
-  const tool = literatureReportTool;
+/** A tool that works in the session's folder: the review folders live there. */
+function folderTool<TParams extends TSchema, TOutput extends TSchema, TDetails extends Record<string, unknown>>(
+  tool: LiteratureTool<TParams, TOutput, TDetails>,
+) {
   return {
     ...definitionOf(tool),
     async execute(
       _toolCallId: string,
-      params: Static<typeof tool.parameters>,
+      params: Static<TParams>,
       signal: AbortSignal | undefined,
       _onUpdate: unknown,
       ctx: { cwd: string },
@@ -93,3 +97,7 @@ export function createLiteratureReportTool() {
     },
   };
 }
+
+export const createLiteratureReportTool = () => folderTool(literatureReportTool);
+export const createLiteratureReviewsTool = () => folderTool(literatureReviewsTool);
+export const createLiteratureReviewRecordTool = () => folderTool(literatureReviewRecordTool);
