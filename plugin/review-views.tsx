@@ -1,46 +1,64 @@
 // What the Literature pane draws: a review as a row, a paper as a card. Hairlines and tokens, as the other panes.
 
+import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
+import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
+import { useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { messages } from "./messages.ts";
 import styles from "./pane.module.css";
 import type { Paper, Review, ReviewStatus } from "./reviews.ts";
 
-const STATUS_STYLE: Record<ReviewStatus, string> = {
-	pending: styles.tag!,
-	online: `${styles.tag} ${styles.positive}`,
-	failed: `${styles.tag} ${styles.negative}`,
-	expired: `${styles.tag} ${styles.warning}`,
-};
-
-/** A review: its topic, its size and date, and where its report is online; pressing it opens its papers. */
+/**
+ * A review: its topic and its size and date; pressing it opens its papers. Its Artifact button opens the report: on
+ * Radius when it is online, else the local file (rendered Markdown, in the File pane). A failed or expired upload says so.
+ */
 export function ReviewRow({
 	review,
 	status,
+	folder,
+	machine,
 	onOpen,
 }: {
 	readonly review: Review;
 	readonly status: ReviewStatus;
+	readonly folder: string;
+	readonly machine: Location["machine"];
 	readonly onOpen: () => void;
 }) {
 	const { t } = useMessages(messages);
-	const label =
-		status === "online"
-			? t("statusOnline", review.artifact.version)
-			: status === "failed"
-				? t("statusFailed")
-				: status === "expired"
-					? t("statusExpired")
-					: t("statusPending");
+	const side = useSessionSide();
 	const updated = new Date(review.updatedAt);
+	const url = status === "online" ? review.artifact.url : undefined;
 	return (
-		<button className={styles.review} data-review={review.name} onClick={onOpen} type="button">
-			<span className={styles.topic}>{review.topic}</span>
-			<span className={styles.meta}>
-				<span className={STATUS_STYLE[status]}>{label}</span>
-				<span>{t("papers", review.paperCount)}</span>
-				{Number.isNaN(updated.getTime()) ? null : <span>{updated.toLocaleDateString()}</span>}
-			</span>
-		</button>
+		<div className={styles.review} data-review={review.name}>
+			<button className={styles.reviewMain} onClick={onOpen} type="button">
+				<span className={styles.topic}>{review.topic}</span>
+				<span className={styles.meta}>
+					<span>{t("papers", review.paperCount)}</span>
+					{Number.isNaN(updated.getTime()) ? null : <span>{updated.toLocaleDateString()}</span>}
+					{status === "failed" ? (
+						<span className={`${styles.tag} ${styles.negative}`}>{t("statusFailed")}</span>
+					) : null}
+					{status === "expired" ? (
+						<span className={`${styles.tag} ${styles.warning}`}>{t("statusExpired")}</span>
+					) : null}
+				</span>
+			</button>
+			{url !== undefined ? (
+				<a className={styles.artifact} href={url} rel="noreferrer" target="_blank" title={t("artifactOnline")}>
+					{t("artifact")} ↗
+				</a>
+			) : side === undefined ? null : (
+				<button
+					className={styles.artifact}
+					onClick={() => side.open(FilePane, { machine, path: `${folder}/outputs/literature_report.md` })}
+					title={t("artifactLocal")}
+					type="button"
+				>
+					{t("artifact")}
+				</button>
+			)}
+		</div>
 	);
 }
 
@@ -70,9 +88,11 @@ export function PaperCard({ paper }: { readonly paper: Paper }) {
 			</div>
 			<div className={styles.tags}>
 				{paper.inZotero === true ? (
-					<span className={`${styles.tag} ${styles.positive}`}>✓ {t("inZotero")}</span>
+					<span className={`${styles.tag} ${styles.positive}`}>✓ {t("zotero")}</span>
 				) : null}
-				{paper.inZotero === false ? <span className={styles.tag}>{t("notInZotero")}</span> : null}
+				{paper.inZotero === false ? (
+					<span className={`${styles.tag} ${styles.negative}`}>✗ {t("zotero")}</span>
+				) : null}
 				{paper.inPmc ? <span className={`${styles.tag} ${styles.information}`}>{t("inPmc")}</span> : null}
 				{paper.types.slice(0, 2).map((type) => (
 					<span className={styles.tag} key={type}>

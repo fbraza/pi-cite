@@ -6,16 +6,23 @@
 	min-inline-size: 0;
 }
 
-/* A review: a quiet row under a hairline, not a box. */
+/* A review: a quiet row under a hairline, not a box: its title opens the papers, its Artifact button the report. */
 .review {
 	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.reviewMain {
+	display: flex;
+	flex: 1;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-xx-small);
-	inline-size: 100%;
-	padding: var(--semantic-dimension-space-padding-small) 0;
+	min-inline-size: 0;
+	padding: 0;
 	border: none;
-	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	border-radius: 0;
 	background: none;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-primary);
@@ -23,11 +30,27 @@
 	cursor: pointer;
 }
 
+.artifact {
+	flex: none;
+	padding: 0 var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.artifact:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
 .topic {
 	font-weight: 600;
 }
 
-.review:hover .topic {
+.reviewMain:hover .topic {
 	text-decoration: underline;
 }
 

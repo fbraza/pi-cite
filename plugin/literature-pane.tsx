@@ -54,11 +54,19 @@ function PlaceReviews({ session, location }: { readonly session: SessionId; read
 		case "failed":
 			return <ErrorLine text={hold.error} />;
 		case "ready":
-			return <Reviews files={hold.held.plain} folder={location.folder} />;
+			return <Reviews files={hold.held.plain} folder={location.folder} machine={location.machine} />;
 	}
 }
 
-function Reviews({ files, folder }: { readonly files: ReviewFiles; readonly folder: string }) {
+function Reviews({
+	files,
+	folder,
+	machine,
+}: {
+	readonly files: ReviewFiles;
+	readonly folder: string;
+	readonly machine: Location["machine"];
+}) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState<string>();
 	const loaded = useLoaded(folder, (ctx: Context) => readReviews(files, folder, ctx));
@@ -80,9 +88,11 @@ function Reviews({ files, folder }: { readonly files: ReviewFiles; readonly fold
 	if (reviews.length === 0) return <Text>{t("noReviews")}</Text>;
 	return (
 		<div className={styles.list}>
-			{reviews.map(({ review }) => (
+			{reviews.map(({ folder: reviewFolder, review }) => (
 				<ReviewRow
+					folder={reviewFolder}
 					key={review.name}
+					machine={machine}
 					onOpen={() => setOpen(review.name)}
 					review={review}
 					status={reviewStatus(review, now)}
