@@ -8,7 +8,8 @@ A call returns the data itself (`result.papers`, `result.sections`) and throws w
 
 ```js
 // @options: {"max_output_tokens": 6000, "timeout_ms": 180000}
-const reviewDir = "results/literature_review/nlrp3_in_alzheimer_disease";
+const reviewName = "nlrp3_inhibition_alzheimers_mouse_models";
+const outputsDir = `literature_review/${reviewName}/outputs`;
 const topic = '(NLRP3[tiab] OR "NLR Family, Pyrin Domain-Containing 3 Protein"[mh]) AND ("Alzheimer Disease"[mh] OR alzheimer*[tiab])';
 const queries = [
   topic,
@@ -27,7 +28,7 @@ for (let start = 0; start < queries.length; start += 2) {
 }
 // Every paper comes from PubMed, so its PMID identifies it across searches.
 const papers = [...new Map(searches.flatMap(search => search.papers).map(paper => [paper.pmid, paper])).values()];
-const savedPath = `${reviewDir}/search_results.json`;
+const savedPath = `${outputsDir}/search_results.json`;
 await tools.write({ path: savedPath, content: JSON.stringify({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, papers }, null, 2) });
 text({ searches: searches.map(({ count, providers }) => ({ count, providers })), failures, merged: papers.length, savedPath });
 text(papers.map(({ pmid, title, year, publication_types, in_zotero }) => ({ pmid, title, year, publication_types, in_zotero })));
@@ -42,7 +43,7 @@ const pmids = ["23254930", "40938771"];
 const { papers } = await tools.literature_search({ pubmed_query: pmids.map(pmid => `${pmid}[uid]`).join(" OR "), max_results: pmids.length });
 const ordered = pmids.map(pmid => papers.find(paper => paper.pmid === pmid)).filter(Boolean);
 text(ordered.map(({ pmid, title, abstract }) => ({ pmid, title, abstract })));
-// Then: await tools.literature_report({ output_dir: reviewDir, papers: ordered, topic: "NLRP3 in Alzheimer's disease" })
+// Then: await tools.literature_report({ review_name: reviewName, papers: ordered, topic: "NLRP3 in Alzheimer's disease", queries })
 ```
 
 Full text, two papers at a time. `status: "unavailable"` is a normal answer, not an error:

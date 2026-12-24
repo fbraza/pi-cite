@@ -24,12 +24,11 @@ const skill = new Map(readdirSync(skillFolder, { recursive: true, encoding: "utf
 
 /** This server has no working directory of the caller's, so its file paths must be absolute. */
 function parametersOf(tool: LiteratureTool): object {
-  if (tool.name !== "literature_report") return tool.parameters;
   const parameters = structuredClone(tool.parameters) as { properties: Record<string, { description?: string }> };
-  parameters.properties.output_dir!.description =
-    "Absolute path of the review folder to write the report files to, on the machine this server runs on (created if missing).";
-  parameters.properties.papers_path!.description =
-    "Absolute path of a JSON file holding the papers, on the machine this server runs on: an array, or an object with a papers array.";
+  const { base_dir, output_dir, papers_path } = parameters.properties;
+  if (base_dir) base_dir.description = "Absolute path of the project folder that holds literature_review/, on the machine this server runs on. Required.";
+  if (output_dir) output_dir.description = "Deprecated: use review_name. Absolute path of a folder to write the report files to, on the machine this server runs on.";
+  if (papers_path) papers_path.description = "Absolute path of a JSON file holding the papers, on the machine this server runs on: an array, or an object with a papers array.";
   return parameters;
 }
 

@@ -49,6 +49,16 @@ test("the packed MCP server offers the tools and the skill, and answers with str
     const report = await call("literature_report", { output_dir: join(directory, "review"), papers });
     assert.ok(existsSync(report.structuredContent.files["literature_report.md"]));
 
+    // A review: saved under base_dir, listed until it is online, then recorded as published.
+    const review_name = "nlrp3_inhibition_alzheimers_mouse_models";
+    assert.match((await call("literature_report", { review_name, papers })).content[0].text, /Give base_dir/);
+    const saved = await call("literature_report", { review_name, base_dir: directory, papers });
+    assert.equal(saved.structuredContent.review.status, "pending");
+    assert.equal((await call("literature_reviews", { base_dir: directory, unsynced: true })).structuredContent.reviews.length, 1);
+    const recorded = await call("literature_review_record", { review_name, base_dir: directory, status: "online", artifact_id: "a1", artifact_url: "https://example.test/a1", version: 1 });
+    assert.equal(recorded.structuredContent.review.status, "online");
+    assert.equal((await call("literature_reviews", { base_dir: directory, unsynced: true })).structuredContent.reviews.length, 0);
+
     // The skill is the repository's, except for the page about this host.
     const guide = async (file?: string) => (await call("literature_guide", file ? { file } : {})).structuredContent.text;
     const skill = join(root, "skills/literature");

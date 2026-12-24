@@ -33,10 +33,13 @@ The server reads them from the environment Pi Roam runs in:
 | `pubmed_search` | Searches PubMed only |
 | `zotero_search` | Searches your Zotero library |
 | `europe_pmc_fulltext` | Returns sections of an open-access article |
-| `literature_report` | Writes the report, summary table and analysis files |
+| `literature_report` | Writes the report, summary table and analysis files to `literature_review/<review_name>/outputs/`, with a `review.json` |
+| `literature_reviews` | Lists the saved reviews and whether each is online as a Radius artifact |
+| `literature_review_record` | Records the result of publishing a review's report (online or failed) |
 
 ## Good to know
 
 - **The first search** reads your whole Zotero library, which can take a while. If that takes more than 20 seconds, the search returns its papers without ownership, and the next one has it. After that the library is only read again when it changes.
-- **Reports** are written on the machine the server runs on, and need an absolute path.
+- **Reports** are written on the machine the server runs on, and need an absolute `base_dir`: the project folder. A report goes to `literature_review/<review_name>/outputs/`, with a `review.json` that says whether it is online. The same `review_name` updates the same review.
+- **Radius.** This server never calls Radius. When the agent has the Radius tools, the skill tells it to publish the report as a private artifact and record the result with `literature_review_record`. If that fails, or Radius isn't there, the review stays local; a `.INFO` file in its folder says it is not online, and `literature_reviews` with `unsynced: true` finds it later. Radius artifacts expire, so the local files are the record.
 - **The skill** isn't listed under Pi Roam's Skills. The server tells agents to read `literature_guide` first.

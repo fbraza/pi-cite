@@ -8,6 +8,7 @@ export type ToolHints = {
 
 export const LITERATURE_TOOL_NAMES = [
   "literature_search", "pubmed_search", "zotero_search", "europe_pmc_fulltext", "literature_report",
+  "literature_reviews", "literature_review_record",
 ] as const;
 export type LiteratureToolName = (typeof LITERATURE_TOOL_NAMES)[number];
 
@@ -18,9 +19,17 @@ export const LITERATURE_ANNOTATIONS: ToolHints = {
   openWorldHint: true,
 };
 
-/** literature_report writes only its own report files into output_dir and never reaches the network. */
+/** literature_report and literature_review_record write only inside a review folder and never reach the network. */
 export const LITERATURE_REPORT_ANNOTATIONS: ToolHints = {
   readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+/** literature_reviews only reads review folders. */
+export const LITERATURE_REVIEWS_ANNOTATIONS: ToolHints = {
+  readOnlyHint: true,
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: false,

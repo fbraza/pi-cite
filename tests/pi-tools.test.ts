@@ -73,7 +73,7 @@ test("codemode scripts get structured results, rejected failures and namespace g
   await withPi({ defaultTools: ["+codemode"], manager: codemodeCall(code) }, async ({ session }) => {
     const result = await toolOf(session, "codemode").execute("script", { code });
     assert.deepEqual(JSON.parse(result.content.filter(block => block.type === "text").at(-1)!.text),
-      { owned: true, missing: "unavailable", failed: "rejected", tools: 5, guided: true });
+      { owned: true, missing: "unavailable", failed: "rejected", tools: 7, guided: true });
   });
 });
 

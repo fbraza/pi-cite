@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Reviews are saved as folders. `literature_report` takes a `review_name` (3 to 7 lowercase words joined by underscores) and a `base_dir` (default: the working directory), writes the report files to `literature_review/<review_name>/outputs/` and saves a `review.json` beside them: topic, mode, queries, paper count, files, and whether the report is online as a Radius artifact. The same name updates the same review.
+- `literature_reviews` lists the saved reviews with their status (`pending`, `online`, `failed` or `expired`); `unsynced: true` keeps those that are not online.
+- `literature_review_record` stores the result of publishing a review's report: online with the artifact's id, URL and version, or failed with the error. A `.INFO` file in the review folder says the artifact is not online until it is.
+- The literature skill publishes the finished report to Radius as a private artifact (a new version for a review that already has one) when the Radius tools are available, and records the result. The servers never call Radius themselves.
+
+### Deprecated
+
+- `literature_report`'s `output_dir`: use `review_name`. It still works and writes no `review.json`.
+
 ## 3.0.0
 
 ### Added
