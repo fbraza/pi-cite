@@ -1,5 +1,5 @@
 /**
- * Preclinical experiment extraction, ported from the skill's extract_experiments.py.
+ * Experiment extraction, ported from the skill's extract_experiments.py.
  *
  * Parses titles and abstracts with keyword matching to classify in vitro / in vivo work and to
  * pull out cell lines, assays, animal models, endpoints and finding sentences.

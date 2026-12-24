@@ -9,6 +9,10 @@
 - `literature_review_record` stores the result of publishing a review's report: online with the artifact's id, URL and version, or failed with the error. A `.INFO` file in the review folder says the artifact is not online until it is.
 - The literature skill publishes the finished report to Radius as a private artifact (a new version for a review that already has one) when the Radius tools are available, and records the result. The servers never call Radius themselves.
 
+### Changed
+
+- `literature_report` has no preclinical mode any more: every report has the experiment columns (experiment type, model system, assay or endpoint, finding), `experiment_extraction.csv`, and the experiment fields in `analysis_object.json` and the synthesis. They are extracted from each abstract unless curated `experiments` are passed. The `mode` parameter and the `mode` field of the output are gone. Papers without such details (a clinical study, for example) get an `unclassified` experiment type and empty cells.
+
 ### Deprecated
 
 - `literature_report`'s `output_dir`: use `review_name`. It still works and writes no `review.json`.

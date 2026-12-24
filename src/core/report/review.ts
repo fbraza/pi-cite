@@ -39,7 +39,6 @@ export const REVIEW_SCHEMA = Type.Object({
   schema_version: Type.Literal(1),
   name: Type.String(),
   topic: Type.String(),
-  mode: Type.Union([Type.Literal("general"), Type.Literal("preclinical")]),
   queries: Type.Array(Type.String()),
   paper_count: Type.Integer({ minimum: 0 }),
   files: Type.Array(Type.String({ description: "Paths relative to the review folder." })),
@@ -122,7 +121,7 @@ export async function openReview(baseDir: string, name: string): Promise<OpenRev
   return { name, folder, earlier: await readReview(folder) };
 }
 
-export type SavedReport = Pick<Review, "topic" | "mode" | "queries" | "paper_count" | "files">;
+export type SavedReport = Pick<Review, "topic" | "queries" | "paper_count" | "files">;
 
 /** Called after the report files are written. A new report makes the published one out of date, so the artifact goes back to pending. */
 export async function saveReport({ name, folder, earlier }: OpenReview, report: SavedReport, now = new Date()): Promise<ReviewEntry> {

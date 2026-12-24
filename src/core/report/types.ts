@@ -37,8 +37,6 @@ export type Experiment = {
   key_findings: string;
 };
 
-export type ReportMode = "general" | "preclinical";
-
 export type TableRow = Record<string, string | number>;
 
 /**
