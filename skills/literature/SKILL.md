@@ -50,11 +50,12 @@ Call `europe_pmc_fulltext` for the 5 most important papers, never more than 10, 
 
 ## 6. Synthesise and report
 
-1. Call `literature_report` with the `review_name`, the screened papers in citation order, the `topic`, and the `queries` you ran. It writes `literature_report.md`, `paper_summary_table.csv` and `analysis_object.json` to `outputs/`, and a `review.json` beside it. If the user asked for full text, set `full_text_requested: true`.
-2. Write your synthesis into `literature_report.md`, between the generated summary and the table, with numbered citations such as `[1, 2]` that match the table's `#` column. Leave the table as generated.
-3. Publish the report if Radius is available (section 7), then tell the user which folder and files you wrote.
+The review itself is yours to write. The tool only counts papers and builds the table, so a report without your synthesis is a table and nothing more.
 
-Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own.
+1. Write the synthesis first, from the abstracts or excerpts you read, as Markdown with numbered citations such as `[1, 2]` that match the table's `#` column (the papers' order in the call). Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own. Write it as prose organised by theme, not a list of papers.
+2. Call `literature_report` with the `review_name`, the screened papers in citation order, the `topic`, the `queries` you ran, and your text as `synthesis_markdown`. It writes `literature_report.md` (the generated summary, your Synthesis, then the table), `paper_summary_table.csv` and `analysis_object.json` to `outputs/`, and a `review.json` beside it. If the user asked for full text, set `full_text_requested: true`.
+3. To change the synthesis later, call `literature_report` again with the new text: editing `literature_report.md` by hand is lost the next time it is written.
+4. Publish the report if Radius is available (section 7), then tell the user which folder and files you wrote.
 
 The table gives each paper's study type, evidence rating, experiment type, model system, assay or endpoint, and finding. They come from publication types and keywords in the abstract, so check them against what you read; pass corrected `experiments` to replace the experiment details.
 
@@ -62,7 +63,7 @@ The table gives each paper's study type, evidence rating, experiment type, model
 
 Do this only if you have the Radius tools `mcp__radius__artifacts_create` and `mcp__radius__artifacts_versions_publish`. Without them the review stays local, which is complete: say nothing about Radius.
 
-1. After you have written your synthesis into `literature_report.md`, publish that file as Markdown with `visibility: "private"` and the review's topic as the `title`. In code mode, read the file and publish it in one script, so the text does not pass through your context. `read` returns at most 2000 lines or 50 KB a call without saying so, so the script must read on to the end: use the one under "Publish to Radius" in `references/calling-the-tools.md`.
+1. Once the report is written with your synthesis, publish `literature_report.md` as Markdown with `visibility: "private"` and the review's topic as the `title`. In code mode, read the file and publish it in one script, so the text does not pass through your context. `read` returns at most 2000 lines or 50 KB a call without saying so, so the script must read on to the end: use the one under "Publish to Radius" in `references/calling-the-tools.md`.
 2. First time: `artifacts_create`. If the review already has an artifact `id` (in `literature_reviews`): `artifacts_versions_publish` with that id as `slug`, and a `note` saying what changed. If Radius answers `not_found` (the artifact is gone), create a new one.
 3. Record the outcome with `literature_review_record`: `online` with `artifact_id` (`artifact.id`), `artifact_url` (`artifact.url`), `version` (`artifact.latest_version`) and `expires_at`; or `failed` with the error. Don't retry in a loop: tell the user, and the review is listed as `failed`.
 4. Reports expire on Radius (`expires_at`). The local files are the record; publish again to renew.

@@ -88,7 +88,7 @@ function breakdown(counts: Record<string, number>): string {
 
 export function generateNarrative(papers: readonly ReportPaper[], topic = ""): string {
   const summary = summarizePapers(papers);
-  const lead = topic ? `Literature synthesis for **${topic}**.` : "Literature synthesis.";
+  const lead = topic ? `Literature summary for **${topic}**.` : "Literature summary.";
   const lines = [lead, "", `- Papers reviewed: ${summary.total_papers}`];
   if (summary.year_range) lines.push(`- Year range: ${summary.year_range[0]}-${summary.year_range[1]}`);
   if (truthy(summary.study_type_breakdown)) lines.push(`- Study types: ${breakdown(summary.study_type_breakdown)}`);

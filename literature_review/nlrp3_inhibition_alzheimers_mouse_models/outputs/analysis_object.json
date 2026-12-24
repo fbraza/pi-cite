@@ -1,0 +1,685 @@
+{
+  "topic": "NLRP3 inhibition in Alzheimer's disease, mouse models",
+  "papers": [
+    {
+      "pmid": "40374417",
+      "pmcid": "PMC12570976",
+      "doi": "10.1016/j.tips.2025.04.007",
+      "title": "Targeting the NLRP3 inflammasome for inflammatory disease therapy.",
+      "abstract": "The NOD-like receptor pyrin domain-containing 3 (NLRP3) inflammasome is a megadalton complex implicated in numerous inflammation-driven diseases including COVID-19, Alzheimer's disease, and gout. Although past efforts have focused on inhibiting IL-1β downstream of NLRP3 activation using drugs such as canakinumab, no FDA-approved NLRP3-targeted inhibitors are currently available. MCC950, a direct NLRP3 inhibitor, showed promise but exhibited off-target effects. Recent research has focused on optimizing the sulfonylurea-based MCC950 scaffold by leveraging recent structural and medicinal chemistry insights into the NLRP3 nucleotide-binding and oligomerization (NACHT) domain to improve solubility and clinical efficacy. In addition, oxidized DNA (oxDNA) has emerged as a key inflammasome trigger, and molecules targeting the pyrin domain have shown promise in inhibiting NLRP3 activation. This review discusses the role of NLRP3 in inflammation-related diseases, the status of ongoing clinical trials, and emerging small-molecule therapeutics targeting NLRP3.",
+      "authors": [
+        "Julia Elise Cabral",
+        "Anna Wu",
+        "Haitian Zhou",
+        "Minh Anh Pham",
+        "Sophia Lin",
+        "Reginald McNulty"
+      ],
+      "journal": "Trends in pharmacological sciences",
+      "year": 2025,
+      "publication_types": [
+        "Journal Article",
+        "Review",
+        "Research Support, N.I.H., Extramural"
+      ],
+      "mesh_terms": [
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Humans",
+        "Inflammasomes",
+        "Inflammation",
+        "Animals",
+        "COVID-19 Drug Treatment",
+        "COVID-19",
+        "Anti-Inflammatory Agents"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "25686105",
+      "pmcid": "PMC4392179",
+      "doi": "10.1038/nm.3806",
+      "title": "A small-molecule inhibitor of the NLRP3 inflammasome for the treatment of inflammatory diseases.",
+      "abstract": "The NOD-like receptor (NLR) family, pyrin domain-containing protein 3 (NLRP3) inflammasome is a component of the inflammatory process, and its aberrant activation is pathogenic in inherited disorders such as cryopyrin-associated periodic syndrome (CAPS) and complex diseases such as multiple sclerosis, type 2 diabetes, Alzheimer's disease and atherosclerosis. We describe the development of MCC950, a potent, selective, small-molecule inhibitor of NLRP3. MCC950 blocked canonical and noncanonical NLRP3 activation at nanomolar concentrations. MCC950 specifically inhibited activation of NLRP3 but not the AIM2, NLRC4 or NLRP1 inflammasomes. MCC950 reduced interleukin-1β (IL-1β) production in vivo and attenuated the severity of experimental autoimmune encephalomyelitis (EAE), a disease model of multiple sclerosis. Furthermore, MCC950 treatment rescued neonatal lethality in a mouse model of CAPS and was active in ex vivo samples from individuals with Muckle-Wells syndrome. MCC950 is thus a potential therapeutic for NLRP3-associated syndromes, including autoinflammatory and autoimmune diseases, and a tool for further study of the NLRP3 inflammasome in human health and disease.",
+      "authors": [
+        "Rebecca C Coll",
+        "Avril A B Robertson",
+        "Jae Jin Chae",
+        "Sarah C Higgins",
+        "Raúl Muñoz-Planillo",
+        "Marco C Inserra",
+        "Irina Vetter",
+        "Lara S Dungan",
+        "Brian G Monks",
+        "Andrea Stutz",
+        "Daniel E Croker",
+        "Mark S Butler",
+        "Moritz Haneklaus",
+        "Caroline E Sutton",
+        "Gabriel Núñez",
+        "Eicke Latz",
+        "Daniel L Kastner",
+        "Kingston H G Mills",
+        "Seth L Masters",
+        "Kate Schroder",
+        "Matthew A Cooper",
+        "Luke A J O'Neill"
+      ],
+      "journal": "Nature medicine",
+      "year": 2015,
+      "publication_types": [
+        "Journal Article",
+        "Research Support, N.I.H., Extramural",
+        "Research Support, N.I.H., Intramural",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "mesh_terms": [
+        "Animals",
+        "Carrier Proteins",
+        "Cryopyrin-Associated Periodic Syndromes",
+        "Disease Models, Animal",
+        "Encephalomyelitis, Autoimmune, Experimental",
+        "Furans",
+        "Heterocyclic Compounds, 4 or More Rings",
+        "Humans",
+        "Indenes",
+        "Inflammasomes",
+        "Inflammation",
+        "Interleukin-1beta",
+        "Mice",
+        "Multiple Sclerosis",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Sulfonamides",
+        "Sulfones"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "38565393",
+      "doi": "10.1016/j.neuropharm.2024.109941",
+      "title": "NLRP3 inflammasome signalling in Alzheimer's disease.",
+      "abstract": "Every year, 10 million people develop dementia, the most common of which is Alzheimer's disease (AD). To date, there is no way to prevent cognitive decline and therapies are limited. This review provides a neuroimmunological perspective on the progression of AD, and discusses the immune-targeted therapies that are in preclinical and clinical trials that may impact the development of this disease. Specifically, we look to the role of the NLRP3 inflammasome, its triggers in the brain and how its activation can contribute to the progression of dementia. We summarise the range of inhibitors targeting the NLRP3 inflammasome and its downstream pathways that are under investigation, and discuss future therapeutic perspectives for this devastating condition.",
+      "authors": [
+        "Róisín M McManus",
+        "Eicke Latz"
+      ],
+      "journal": "Neuropharmacology",
+      "year": 2024,
+      "publication_types": [
+        "Journal Article",
+        "Review",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "mesh_terms": [
+        "Animals",
+        "Humans",
+        "Alzheimer Disease",
+        "Brain",
+        "Inflammasomes",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Signal Transduction"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "23254930",
+      "pmcid": "PMC3812809",
+      "doi": "10.1038/nature11729",
+      "title": "NLRP3 is activated in Alzheimer's disease and contributes to pathology in APP/PS1 mice.",
+      "abstract": "Alzheimer's disease is the world's most common dementing illness. Deposition of amyloid-β peptide drives cerebral neuroinflammation by activating microglia. Indeed, amyloid-β activation of the NLRP3 inflammasome in microglia is fundamental for interleukin-1β maturation and subsequent inflammatory events. However, it remains unknown whether NLRP3 activation contributes to Alzheimer's disease in vivo. Here we demonstrate strongly enhanced active caspase-1 expression in human mild cognitive impairment and brains with Alzheimer's disease, suggesting a role for the inflammasome in this neurodegenerative disease. Nlrp3(-/-) or Casp1(-/-) mice carrying mutations associated with familial Alzheimer's disease were largely protected from loss of spatial memory and other sequelae associated with Alzheimer's disease, and demonstrated reduced brain caspase-1 and interleukin-1β activation as well as enhanced amyloid-β clearance. Furthermore, NLRP3 inflammasome deficiency skewed microglial cells to an M2 phenotype and resulted in the decreased deposition of amyloid-β in the APP/PS1 model of Alzheimer's disease. These results show an important role for the NLRP3/caspase-1 axis in the pathogenesis of Alzheimer's disease, and suggest that NLRP3 inflammasome inhibition represents a new therapeutic intervention for the disease.",
+      "authors": [
+        "Michael T Heneka",
+        "Markus P Kummer",
+        "Andrea Stutz",
+        "Andrea Delekate",
+        "Stephanie Schwartz",
+        "Ana Vieira-Saecker",
+        "Angelika Griep",
+        "Daisy Axt",
+        "Anita Remus",
+        "Te-Chen Tzeng",
+        "Ellen Gelpi",
+        "Annett Halle",
+        "Martin Korte",
+        "Eicke Latz",
+        "Douglas T Golenbock"
+      ],
+      "journal": "Nature",
+      "year": 2013,
+      "publication_types": [
+        "Journal Article",
+        "Research Support, N.I.H., Extramural",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "mesh_terms": [
+        "Aged",
+        "Aged, 80 and over",
+        "Alzheimer Disease",
+        "Amyloid beta-Peptides",
+        "Animals",
+        "Behavior, Animal",
+        "Brain",
+        "Carrier Proteins",
+        "Caspase 1",
+        "Cognitive Dysfunction",
+        "Gene Expression Regulation, Enzymologic",
+        "Humans",
+        "Inflammasomes",
+        "Interleukin-1beta",
+        "Memory",
+        "Mice",
+        "Mice, Inbred C57BL",
+        "Mice, Transgenic",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Nitric Oxide Synthase Type II",
+        "Phagocytosis"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "30755589",
+      "pmcid": "PMC6372664",
+      "doi": "10.1038/s41419-019-1413-8",
+      "title": "Recent advances in the mechanisms of NLRP3 inflammasome activation and its inhibitors.",
+      "abstract": "The NLRP3 inflammasome is a multimeric protein complex that initiates an inflammatory form of cell death and triggers the release of proinflammatory cytokines IL-1β and IL-18. The NLRP3 inflammasome has been implicated in a wide range of diseases, including Alzheimer's disease, Prion diseases, type 2 diabetes, and some infectious diseases. It has been found that a variety of stimuli including danger-associated molecular patterns (DAMPs, such as silica and uric acid crystals) and pathogen-associated molecular patterns (PAMPs) can activate NLRP3 inflammasome, but the specific regulatory mechanisms of NLRP3 inflammasome activation remain unclear. Understanding the mechanisms of NLRP3 activation will enable the development of its specific inhibitors to treat NLRP3-related diseases. In this review, we summarize current understanding of the regulatory mechanisms of NLRP3 inflammasome activation as well as inhibitors that specifically and directly target NLRP3.",
+      "authors": [
+        "Yang Yang",
+        "Huanan Wang",
+        "Mohammed Kouadir",
+        "Houhui Song",
+        "Fushan Shi"
+      ],
+      "journal": "Cell death & disease",
+      "year": 2019,
+      "publication_types": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't",
+        "Review"
+      ],
+      "mesh_terms": [
+        "Animals",
+        "Calcium Signaling",
+        "Diterpenes, Kaurane",
+        "Furans",
+        "Heterocyclic Compounds, 4 or More Rings",
+        "Humans",
+        "Indenes",
+        "Inflammasomes",
+        "Lysosomes",
+        "Metals, Alkali",
+        "Mice",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Nitriles",
+        "Protein Processing, Post-Translational",
+        "Reactive Oxygen Species",
+        "Sulfonamides",
+        "Sulfones",
+        "Thiazolidines",
+        "Thiones",
+        "ortho-Aminobenzoates"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "34846519",
+      "doi": "10.1042/EBC20210021",
+      "title": "Inflammasome activation in neurodegenerative diseases.",
+      "abstract": "Approximately ten million people are diagnosed with dementia annually since they experience difficulties with memory and thinking skills. Since neurodegenerative diseases are diagnosed late, most of them are difficult to treat. This is due to the increased severity of the disease during the progression when neuroinflammation plays a critical role. The activation of immune cells, especially microglia, plays a crucial role in the development of neurodegenerative diseases. Molecular sensors within these microglia, such as the NLRP3 inflammasome, are activated by signals that represent the hallmarks of neurodegenerative diseases. Here, we first summarize the two activation steps of NLRP3 inflammasome activation. Furthermore, we discuss the key factors that contribute to NLRP3 inflammasome activation in the different neuroinflammatory diseases, like Alzheimer's disease (AD), Parkinson's disease (PD), and amyotrophic lateral sclerosis (ALS). The prominent NLRP3 inflammasome triggers include amyloid β and tau oligomers in AD, α-synuclein in PD, and superoxide dismutase (SOD1) and TAR DNA-binding protein 43 (TDP43) in ALS. NLRP3 inhibitor treatment has shown promising results in several preclinical mouse models of AD, PD, and ALS. Finally, we postulate that current understandings underpin the potential for NLRP3 inhibitors as a therapeutic target in neurodegenerative diseases.",
+      "authors": [
+        "Kishore Aravind Ravichandran",
+        "Michael T Heneka"
+      ],
+      "journal": "Essays in biochemistry",
+      "year": 2021,
+      "publication_types": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "mesh_terms": [
+        "Amyloid beta-Peptides",
+        "Animals",
+        "Humans",
+        "Inflammasomes",
+        "Mice",
+        "Microglia",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Neurodegenerative Diseases"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "39272986",
+      "pmcid": "PMC11394293",
+      "doi": "10.3390/cells13171413",
+      "title": "Anti-Inflammatory Role of the Klotho Protein and Relevance to Aging.",
+      "abstract": "The α-Klotho protein (hereafter Klotho) is an obligate coreceptor for fibroblast growth factor 23 (FGF23). It is produced in the kidneys, brain and other sites. Klotho insufficiency causes hyperphosphatemia and other anomalies. Importantly, it is associated with chronic pathologies (often age-related) that have an inflammatory component. This includes atherosclerosis, diabetes and Alzheimer's disease. Its mode of action in these diseases is not well understood, but it inhibits or regulates multiple major pathways. Klotho has a membrane form and a soluble form (s-Klotho). Cytosolic Klotho is postulated but not well characterized. s-Klotho has endocrine properties that are incompletely elucidated. It binds to the FGF receptor 1c (FGFR1c) that is widely expressed (including endothelial cells). It also attaches to soluble FGF23, and FGF23/Klotho binds to FGFRs. Thus, s-Klotho might be a roaming FGF23 coreceptor, but it has other functions. Notably, Klotho (cell-bound or soluble) counteracts inflammation and appears to mitigate related aging (inflammaging). It inhibits NF-κB and the NLRP3 inflammasome. This inflammasome requires priming by NF-κB and produces active IL-1β, membrane pores and cell death (pyroptosis). In accord, Klotho countered inflammation and cell injury induced by toxins, damage-associated molecular patterns (DAMPs), cytokines, and reactive oxygen species (ROS). s-Klotho also blocks the TGF-β receptor and Wnt ligands, which lessens fibrotic disease. Low Klotho is associated with loss of muscle mass (sarcopenia), as occurs in aging and chronic diseases. s-Klotho counters the inhibitory effects of myostatin and TGF-β on muscle, reduces inflammation, and improves muscle repair following injury. The inhibition of TGF-β and other factors may also be protective in diabetic retinopathy and age-related macular degeneration (AMD). This review examines Klotho functions especially as related to inflammation and potential applications.",
+      "authors": [
+        "Gérald J Prud'homme",
+        "Qinghua Wang"
+      ],
+      "journal": "Cells",
+      "year": 2024,
+      "publication_types": [
+        "Journal Article",
+        "Review",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "mesh_terms": [
+        "Animals",
+        "Humans",
+        "Aging",
+        "Anti-Inflammatory Agents",
+        "Fibroblast Growth Factor-23",
+        "Glucuronidase",
+        "Inflammation",
+        "Klotho Proteins"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    },
+    {
+      "pmid": "40260242",
+      "pmcid": "PMC12009708",
+      "doi": "10.3389/fimmu.2025.1583886",
+      "title": "NLRP3 inflammasome in Alzheimer's disease: molecular mechanisms and emerging therapies.",
+      "abstract": "Alzheimer's disease (AD) is a progressive neurodegenerative disorder characterized by cognitive decline, memory impairment, and neuroinflammation, with no definitive cure currently available. The NLRP3 inflammasome, a key mediator of neuroinflammation, has emerged as a critical player in AD pathogenesis, contributing to the accumulation of β-amyloid (Aβ) plaques, tau hyperphosphorylation, and neuronal damage. This review explores the mechanisms by which the NLRP3 inflammasome is activated in AD, including its interactions with Aβ, tau, reactive oxygen species (ROS), and pyroptosis. Additionally, it highlights the role of the ubiquitin system, ion channels, autophagy, and gut microbiota in regulating NLRP3 activation. Therapeutic strategies targeting the NLRP3 inflammasome, such as IL-1β inhibitors, natural compounds, and novel small molecules, are discussed as promising approaches to mitigate neuroinflammation and slow AD progression. This review underscores the potential of NLRP3 inflammasome inhibition as a therapeutic avenue for AD.",
+      "authors": [
+        "Zhitao Li",
+        "Chunrong Gong"
+      ],
+      "journal": "Frontiers in immunology",
+      "year": 2025,
+      "publication_types": [
+        "Journal Article",
+        "Review"
+      ],
+      "mesh_terms": [
+        "Humans",
+        "Alzheimer Disease",
+        "NLR Family, Pyrin Domain-Containing 3 Protein",
+        "Inflammasomes",
+        "Animals",
+        "Amyloid beta-Peptides",
+        "Reactive Oxygen Species"
+      ],
+      "source": "pubmed",
+      "sources": [
+        "pubmed"
+      ],
+      "in_zotero": false
+    }
+  ],
+  "experiments": [
+    {
+      "pmid": "40374417",
+      "doi": "10.1016/j.tips.2025.04.007",
+      "title": "Targeting the NLRP3 inflammasome for inflammatory disease therapy.",
+      "authors": [
+        "Julia Elise Cabral",
+        "Anna Wu",
+        "Haitian Zhou",
+        "Minh Anh Pham",
+        "Sophia Lin",
+        "Reginald McNulty"
+      ],
+      "publication_date": "",
+      "experiment_type": "in_vivo",
+      "cell_lines": "",
+      "assays": "",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": "MCC950, a direct NLRP3 inhibitor, showed promise but exhibited off-target effects."
+    },
+    {
+      "pmid": "25686105",
+      "doi": "10.1038/nm.3806",
+      "title": "A small-molecule inhibitor of the NLRP3 inflammasome for the treatment of inflammatory diseases.",
+      "authors": [
+        "Rebecca C Coll",
+        "Avril A B Robertson",
+        "Jae Jin Chae",
+        "Sarah C Higgins",
+        "Raúl Muñoz-Planillo",
+        "Marco C Inserra",
+        "Irina Vetter",
+        "Lara S Dungan",
+        "Brian G Monks",
+        "Andrea Stutz",
+        "Daniel E Croker",
+        "Mark S Butler",
+        "Moritz Haneklaus",
+        "Caroline E Sutton",
+        "Gabriel Núñez",
+        "Eicke Latz",
+        "Daniel L Kastner",
+        "Kingston H G Mills",
+        "Seth L Masters",
+        "Kate Schroder",
+        "Matthew A Cooper",
+        "Luke A J O'Neill"
+      ],
+      "publication_date": "",
+      "experiment_type": "in_vivo",
+      "cell_lines": "",
+      "assays": "",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "MCC950 reduced interleukin-1β (IL-1β) production in vivo and attenuated the severity of experimental autoimmune encephalomyelitis (EAE), a disease model of multiple sclerosis.",
+      "key_findings": "MCC950 specifically inhibited activation of NLRP3 but not the AIM2, NLRC4 or NLRP1 inflammasomes. | MCC950 reduced interleukin-1β (IL-1β) production in vivo and attenuated the severity of experimental autoimmune encephalomyelitis (EAE), a disease model of multiple sclerosis."
+    },
+    {
+      "pmid": "38565393",
+      "doi": "10.1016/j.neuropharm.2024.109941",
+      "title": "NLRP3 inflammasome signalling in Alzheimer's disease.",
+      "authors": [
+        "Róisín M McManus",
+        "Eicke Latz"
+      ],
+      "publication_date": "",
+      "experiment_type": "unclassified",
+      "cell_lines": "",
+      "assays": "",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": ""
+    },
+    {
+      "pmid": "23254930",
+      "doi": "10.1038/nature11729",
+      "title": "NLRP3 is activated in Alzheimer's disease and contributes to pathology in APP/PS1 mice.",
+      "authors": [
+        "Michael T Heneka",
+        "Markus P Kummer",
+        "Andrea Stutz",
+        "Andrea Delekate",
+        "Stephanie Schwartz",
+        "Ana Vieira-Saecker",
+        "Angelika Griep",
+        "Daisy Axt",
+        "Anita Remus",
+        "Te-Chen Tzeng",
+        "Ellen Gelpi",
+        "Annett Halle",
+        "Martin Korte",
+        "Eicke Latz",
+        "Douglas T Golenbock"
+      ],
+      "publication_date": "",
+      "experiment_type": "in_vivo",
+      "cell_lines": "",
+      "assays": "apoptosis",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "pharmacokinetics",
+      "in_vivo_findings": "Nlrp3(-/-) or Casp1(-/-) mice carrying mutations associated with familial Alzheimer's disease were largely protected from loss of spatial memory and other sequelae associated with Alzheimer's disease, and demonstrated reduced brain caspase-1 and interleukin-1β activation as well as enhanced amylo...",
+      "key_findings": "Here we demonstrate strongly enhanced active caspase-1 expression in human mild cognitive impairment and brains with Alzheimer's disease, suggesting a role for the inflammasome in this neurodegenerative disease. | Nlrp3(-/-) or Casp1(-/-) mice carrying mutations associated with familial Alzheimer's disease were largely protected from loss of spatial memory and other sequelae associated with Alzheimer's disease, and demonstrated reduced brain caspase-1 and interleukin-1β activation as well as enhanced amylo... | Furthermore, NLRP3 inflammasome deficiency skewed microglial cells to an M2 phenotype and resulted in the decreased deposition of amyloid-β in the APP/PS1 model of Alzheimer's disease."
+    },
+    {
+      "pmid": "30755589",
+      "doi": "10.1038/s41419-019-1413-8",
+      "title": "Recent advances in the mechanisms of NLRP3 inflammasome activation and its inhibitors.",
+      "authors": [
+        "Yang Yang",
+        "Huanan Wang",
+        "Mohammed Kouadir",
+        "Houhui Song",
+        "Fushan Shi"
+      ],
+      "publication_date": "",
+      "experiment_type": "unclassified",
+      "cell_lines": "",
+      "assays": "apoptosis",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": ""
+    },
+    {
+      "pmid": "34846519",
+      "doi": "10.1042/EBC20210021",
+      "title": "Inflammasome activation in neurodegenerative diseases.",
+      "authors": [
+        "Kishore Aravind Ravichandran",
+        "Michael T Heneka"
+      ],
+      "publication_date": "",
+      "experiment_type": "in_vivo",
+      "cell_lines": "",
+      "assays": "",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": "This is due to the increased severity of the disease during the progression when neuroinflammation plays a critical role."
+    },
+    {
+      "pmid": "39272986",
+      "doi": "10.3390/cells13171413",
+      "title": "Anti-Inflammatory Role of the Klotho Protein and Relevance to Aging.",
+      "authors": [
+        "Gérald J Prud'homme",
+        "Qinghua Wang"
+      ],
+      "publication_date": "",
+      "experiment_type": "unclassified",
+      "cell_lines": "",
+      "assays": "apoptosis",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": "In accord, Klotho countered inflammation and cell injury induced by toxins, damage-associated molecular patterns (DAMPs), cytokines, and reactive oxygen species (ROS)."
+    },
+    {
+      "pmid": "40260242",
+      "doi": "10.3389/fimmu.2025.1583886",
+      "title": "NLRP3 inflammasome in Alzheimer's disease: molecular mechanisms and emerging therapies.",
+      "authors": [
+        "Zhitao Li",
+        "Chunrong Gong"
+      ],
+      "publication_date": "",
+      "experiment_type": "unclassified",
+      "cell_lines": "",
+      "assays": "",
+      "in_vitro_findings": "",
+      "animal_models": "",
+      "endpoints": "",
+      "in_vivo_findings": "",
+      "key_findings": ""
+    }
+  ],
+  "synthesis": {
+    "total_papers": 8,
+    "study_type_breakdown": {
+      "Observational / other": 5,
+      "In vivo": 3
+    },
+    "evidence_quality_breakdown": {
+      "Preliminary": 5,
+      "Moderate": 3
+    },
+    "year_range": [
+      2013,
+      2025
+    ],
+    "topic": "NLRP3 inhibition in Alzheimer's disease, mouse models",
+    "narrative_markdown": "Literature summary for **NLRP3 inhibition in Alzheimer's disease, mouse models**.\n\n- Papers reviewed: 8\n- Year range: 2013-2025\n- Study types: Observational / other (5), In vivo (3)\n- Evidence quality: Preliminary (5), Moderate (3)\n\nTop prioritised papers:\n1. Targeting the NLRP3 inflammasome for inflammatory disease therapy.\n2. A small-molecule inhibitor of the NLRP3 inflammasome for the treatment of inflammatory diseases.\n3. NLRP3 inflammasome signalling in Alzheimer's disease.\n4. NLRP3 is activated in Alzheimer's disease and contributes to pathology in APP/PS1 mice.\n5. Recent advances in the mechanisms of NLRP3 inflammasome activation and its inhibitors.",
+    "experiment_type_breakdown": {
+      "in_vivo": 4,
+      "unclassified": 4
+    },
+    "model_systems": {}
+  },
+  "synthesis_markdown": "This set is thin on primary evidence for its question. Only one paper reports an animal experiment in Alzheimer's disease: Heneka et al. found active caspase-1 raised in human mild cognitive impairment and Alzheimer's brains, and *Nlrp3*-/- or *Casp1*-/- mice carrying familial Alzheimer's mutations were largely protected from loss of spatial memory, with reduced brain caspase-1 and IL-1β activation [4]. The other seven papers are reviews or background, and none of the abstracts reports data on an inhibitor in an Alzheimer's model.\n\n**Where the papers agree.** The reviews converge on NLRP3 as a driver of neuroinflammation in Alzheimer's disease, linked to amyloid-β and tau and to microglial activation [3, 6, 8], and place it among several neurodegenerative diseases [5, 6]. MCC950 is the reference inhibitor: potent and selective for NLRP3 over AIM2, NLRC4 and NLRP1, active in vivo, and effective in models of multiple sclerosis and CAPS [2]. Its off-target effects and the absence of any approved NLRP3 inhibitor are the stated reason to improve the scaffold or target other sites [1, 3].\n\n**Where evidence is missing.** The link between NLRP3 inhibition and cognitive benefit in Alzheimer's models is carried by the genetic knockouts [4], not by drug studies, so it is inferred. Klotho is described as anti-inflammatory in ageing and Alzheimer's [7], but the abstract does not show an NLRP3 mechanism.\n\n**Next search.** The query asked for inhibitors or knockouts in the title or abstract, but returned mostly reviews. Searching for the inhibitors by name (MCC950, OLT1177, MCC950 analogues) together with the APP/PS1 and 5xFAD models would be the next step to test the drug claim directly.",
+  "table_rows": [
+    {
+      "#": 1,
+      "PMID/DOI": "PMID:40374417",
+      "In Zotero": "No",
+      "Authors (year)": "Julia Elise Cabral et al. (2025)",
+      "Key Message": "Targeting the NLRP3 inflammasome for inflammatory disease therapy.",
+      "Key Results": "The NOD-like receptor pyrin domain-containing 3 (NLRP3) inflammasome is a megadalton complex implicated in numerous inflammation-driven diseases including COVI…",
+      "Key Methods": "Journal Article, Review, Research Support, N.I.H., Extramural",
+      "Study Type": "Observational / other",
+      "Evidence Quality": "Preliminary",
+      "Experiment Type": "in_vivo",
+      "Model System": "",
+      "Assay/Endpoint": "",
+      "Finding Direction": "MCC950, a direct NLRP3 inhibitor, showed promise but exhibited off-target effects.",
+      "DOI": "10.1016/j.tips.2025.04.007",
+      "Access Link": "https://doi.org/10.1016/j.tips.2025.04.007 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12570976/"
+    },
+    {
+      "#": 2,
+      "PMID/DOI": "PMID:25686105",
+      "In Zotero": "No",
+      "Authors (year)": "Rebecca C Coll et al. (2015)",
+      "Key Message": "A small-molecule inhibitor of the NLRP3 inflammasome for the treatment of inflammatory diseases.",
+      "Key Results": "The NOD-like receptor (NLR) family, pyrin domain-containing protein 3 (NLRP3) inflammasome is a component of the inflammatory process, and its aberrant activat…",
+      "Key Methods": "Journal Article, Research Support, N.I.H., Extramural, Research Support, N.I.H., Intramural",
+      "Study Type": "In vivo",
+      "Evidence Quality": "Moderate",
+      "Experiment Type": "in_vivo",
+      "Model System": "",
+      "Assay/Endpoint": "",
+      "Finding Direction": "MCC950 specifically inhibited activation of NLRP3 but not the AIM2, NLRC4 or NLRP1 inflammasomes. | MCC950 reduced interleukin-1β (IL-1β) production in vivo and attenuated the severity of experimental autoimmune encephalomyelitis (EAE), a disease model of multiple sclerosis.",
+      "DOI": "10.1038/nm.3806",
+      "Access Link": "https://doi.org/10.1038/nm.3806 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4392179/"
+    },
+    {
+      "#": 3,
+      "PMID/DOI": "PMID:38565393",
+      "In Zotero": "No",
+      "Authors (year)": "Róisín M McManus et al. (2024)",
+      "Key Message": "NLRP3 inflammasome signalling in Alzheimer's disease.",
+      "Key Results": "Every year, 10 million people develop dementia, the most common of which is Alzheimer's disease (AD). To date, there is no way to prevent cognitive decline and…",
+      "Key Methods": "Journal Article, Review, Research Support, Non-U.S. Gov't",
+      "Study Type": "Observational / other",
+      "Evidence Quality": "Preliminary",
+      "Experiment Type": "unclassified",
+      "Model System": "",
+      "Assay/Endpoint": "",
+      "Finding Direction": "",
+      "DOI": "10.1016/j.neuropharm.2024.109941",
+      "Access Link": "https://doi.org/10.1016/j.neuropharm.2024.109941"
+    },
+    {
+      "#": 4,
+      "PMID/DOI": "PMID:23254930",
+      "In Zotero": "No",
+      "Authors (year)": "Michael T Heneka et al. (2013)",
+      "Key Message": "NLRP3 is activated in Alzheimer's disease and contributes to pathology in APP/PS1 mice.",
+      "Key Results": "Alzheimer's disease is the world's most common dementing illness. Deposition of amyloid-β peptide drives cerebral neuroinflammation by activating microglia. In…",
+      "Key Methods": "Journal Article, Research Support, N.I.H., Extramural, Research Support, Non-U.S. Gov't; apoptosis; pharmacokinetics",
+      "Study Type": "In vivo",
+      "Evidence Quality": "Moderate",
+      "Experiment Type": "in_vivo",
+      "Model System": "",
+      "Assay/Endpoint": "apoptosis; pharmacokinetics",
+      "Finding Direction": "Here we demonstrate strongly enhanced active caspase-1 expression in human mild cognitive impairment and brains with Alzheimer's disease, suggesting a role for the inflammasome in this neurodegenerative disease. | Nlrp3(-/-) or Casp1(-/-) mice carrying mutations associated with familial Alzheimer's disease were largely protected from loss of spatial memory and other sequelae associated with Alzheimer's disease, and demonstrated reduced brain caspase-1 and interleukin-1β activation as well as enhanced amylo... | Furthermore, NLRP3 inflammasome deficiency skewed microglial cells to an M2 phenotype and resulted in the decreased deposition of amyloid-β in the APP/PS1 model of Alzheimer's disease.",
+      "DOI": "10.1038/nature11729",
+      "Access Link": "https://doi.org/10.1038/nature11729 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3812809/"
+    },
+    {
+      "#": 5,
+      "PMID/DOI": "PMID:30755589",
+      "In Zotero": "No",
+      "Authors (year)": "Yang Yang et al. (2019)",
+      "Key Message": "Recent advances in the mechanisms of NLRP3 inflammasome activation and its inhibitors.",
+      "Key Results": "The NLRP3 inflammasome is a multimeric protein complex that initiates an inflammatory form of cell death and triggers the release of proinflammatory cytokines…",
+      "Key Methods": "Journal Article, Research Support, Non-U.S. Gov't, Review; apoptosis",
+      "Study Type": "Observational / other",
+      "Evidence Quality": "Preliminary",
+      "Experiment Type": "unclassified",
+      "Model System": "",
+      "Assay/Endpoint": "apoptosis",
+      "Finding Direction": "",
+      "DOI": "10.1038/s41419-019-1413-8",
+      "Access Link": "https://doi.org/10.1038/s41419-019-1413-8 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6372664/"
+    },
+    {
+      "#": 6,
+      "PMID/DOI": "PMID:34846519",
+      "In Zotero": "No",
+      "Authors (year)": "Kishore Aravind Ravichandran et al. (2021)",
+      "Key Message": "Inflammasome activation in neurodegenerative diseases.",
+      "Key Results": "Approximately ten million people are diagnosed with dementia annually since they experience difficulties with memory and thinking skills. Since neurodegenerati…",
+      "Key Methods": "Journal Article, Research Support, Non-U.S. Gov't",
+      "Study Type": "In vivo",
+      "Evidence Quality": "Moderate",
+      "Experiment Type": "in_vivo",
+      "Model System": "",
+      "Assay/Endpoint": "",
+      "Finding Direction": "This is due to the increased severity of the disease during the progression when neuroinflammation plays a critical role.",
+      "DOI": "10.1042/EBC20210021",
+      "Access Link": "https://doi.org/10.1042/EBC20210021"
+    },
+    {
+      "#": 7,
+      "PMID/DOI": "PMID:39272986",
+      "In Zotero": "No",
+      "Authors (year)": "Gérald J Prud'homme et al. (2024)",
+      "Key Message": "Anti-Inflammatory Role of the Klotho Protein and Relevance to Aging.",
+      "Key Results": "The α-Klotho protein (hereafter Klotho) is an obligate coreceptor for fibroblast growth factor 23 (FGF23). It is produced in the kidneys, brain and other sites…",
+      "Key Methods": "Journal Article, Review, Research Support, Non-U.S. Gov't; apoptosis",
+      "Study Type": "Observational / other",
+      "Evidence Quality": "Preliminary",
+      "Experiment Type": "unclassified",
+      "Model System": "",
+      "Assay/Endpoint": "apoptosis",
+      "Finding Direction": "In accord, Klotho countered inflammation and cell injury induced by toxins, damage-associated molecular patterns (DAMPs), cytokines, and reactive oxygen species (ROS).",
+      "DOI": "10.3390/cells13171413",
+      "Access Link": "https://doi.org/10.3390/cells13171413 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11394293/"
+    },
+    {
+      "#": 8,
+      "PMID/DOI": "PMID:40260242",
+      "In Zotero": "No",
+      "Authors (year)": "Zhitao Li et al. (2025)",
+      "Key Message": "NLRP3 inflammasome in Alzheimer's disease: molecular mechanisms and emerging therapies.",
+      "Key Results": "Alzheimer's disease (AD) is a progressive neurodegenerative disorder characterized by cognitive decline, memory impairment, and neuroinflammation, with no defi…",
+      "Key Methods": "Journal Article, Review",
+      "Study Type": "Observational / other",
+      "Evidence Quality": "Preliminary",
+      "Experiment Type": "unclassified",
+      "Model System": "",
+      "Assay/Endpoint": "",
+      "Finding Direction": "",
+      "DOI": "10.3389/fimmu.2025.1583886",
+      "Access Link": "https://doi.org/10.3389/fimmu.2025.1583886 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12009708/"
+    }
+  ]
+}

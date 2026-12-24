@@ -43,7 +43,7 @@ const pmids = ["23254930", "40938771"];
 const { papers } = await tools.literature_search({ pubmed_query: pmids.map(pmid => `${pmid}[uid]`).join(" OR "), max_results: pmids.length });
 const ordered = pmids.map(pmid => papers.find(paper => paper.pmid === pmid)).filter(Boolean);
 text(ordered.map(({ pmid, title, abstract }) => ({ pmid, title, abstract })));
-// Then: await tools.literature_report({ review_name: reviewName, papers: ordered, topic: "NLRP3 in Alzheimer's disease", queries })
+// Then: await tools.literature_report({ review_name: reviewName, papers: ordered, topic: "NLRP3 in Alzheimer's disease", queries, synthesis_markdown })
 ```
 
 Full text, two papers at a time. `status: "unavailable"` is a normal answer, not an error:

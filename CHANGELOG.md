@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `literature_report` takes `synthesis_markdown`: the review itself, written by the agent. It goes under a "Synthesis" heading between the generated summary and the table. Before, the skill had the agent edit `literature_report.md` after the tool wrote it, so a report written without that step was only counts and a table, and writing it again erased the edit. The skill now writes the synthesis first and passes it in.
+
+### Changed
+
+- The generated lead of the report says "Literature summary" (it is counts and titles, not a synthesis).
+
 ## 4.0.0
 
 ### Breaking
