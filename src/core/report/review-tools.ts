@@ -41,6 +41,9 @@ export async function recordLiteratureReview(
 ): Promise<Static<typeof LITERATURE_REVIEW_RECORD_OUTPUT>> {
   const { review_name, status, artifact_id, artifact_url, version, expires_at, error } = params;
   const baseDir = resolveBaseDir(cwd, params.base_dir);
+  if (expires_at !== undefined && Number.isNaN(Date.parse(expires_at))) {
+    throw new Error(`expires_at must be a date such as 2027-03-24T21:27:43Z (got "${expires_at}")`);
+  }
   if (status === "failed") {
     if (!error) throw new Error("Give error when status is failed");
     return { review: await recordArtifact(baseDir, review_name, { status, error }) };

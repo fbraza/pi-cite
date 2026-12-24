@@ -22,7 +22,7 @@ Settle the question, species, study types and period, and whether the user asked
 
 ## 2. Name the review
 
-Sum up the search as a `review_name`: 3 to 7 lowercase words joined by underscores, such as `nlrp3_inhibition_alzheimers_mouse_models`. Everything is saved in the project folder under `literature_review/<review_name>/outputs/`. The same name updates that review, so reuse a name only to redo it; a different question gets a different name.
+Sum up the search as a `review_name`: 3 to 7 lowercase words joined by underscores, such as `nlrp3_inhibition_alzheimers_mouse_models`. Everything is saved in the project folder under `literature_review/<review_name>/outputs/`. The same name updates that review and replaces its report, so call `literature_reviews` first: reuse a name only to redo that review, and give a different question a different name.
 
 ## 3. Search
 
@@ -62,12 +62,12 @@ For a preclinical review, `mode: "preclinical"` adds the experiment type, model,
 
 Do this only if you have the Radius tools `mcp__radius__artifacts_create` and `mcp__radius__artifacts_versions_publish`. Without them the review stays local, which is complete: say nothing about Radius.
 
-1. After you have written your synthesis into `literature_report.md`, publish that file as Markdown with `visibility: "private"` and the review's topic as the `title`. In code mode, read the file and publish it in one script, so the text does not pass through your context.
-2. First time: `artifacts_create`. If `review.json` already has an artifact `id` (the result of `literature_report`, or `literature_reviews`): `artifacts_versions_publish` with that id as `slug`, and a `note` saying what changed.
-3. Record the outcome with `literature_review_record`: `online` with `artifact_id` (`artifact.id`), `artifact_url` (`artifact.url`), `version` (`artifact.latest_version`) and `expires_at`; or `failed` with the error. Don't retry in a loop: tell the user, and the review stays pending.
+1. After you have written your synthesis into `literature_report.md`, publish that file as Markdown with `visibility: "private"` and the review's topic as the `title`. In code mode, read the file and publish it in one script, so the text does not pass through your context. `read` returns at most 2000 lines or 50 KB a call without saying so, so the script must read on to the end: use the one under "Publish to Radius" in `references/calling-the-tools.md`.
+2. First time: `artifacts_create`. If the review already has an artifact `id` (in `literature_reviews`): `artifacts_versions_publish` with that id as `slug`, and a `note` saying what changed. If Radius answers `not_found` (the artifact is gone), create a new one.
+3. Record the outcome with `literature_review_record`: `online` with `artifact_id` (`artifact.id`), `artifact_url` (`artifact.url`), `version` (`artifact.latest_version`) and `expires_at`; or `failed` with the error. Don't retry in a loop: tell the user, and the review is listed as `failed`.
 4. Reports expire on Radius (`expires_at`). The local files are the record; publish again to renew.
 
-To catch up on earlier reviews, call `literature_reviews` with `unsynced: true` and publish each one the same way.
+To catch up, call `literature_reviews` with `unsynced: true` when the user asks about earlier reviews, or at the start of a literature task. Offer to publish what is missing, and publish each one the same way once they agree.
 
 ## Weighing evidence
 

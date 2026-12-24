@@ -3,7 +3,7 @@
  * what the review is and whether its report is online as a Radius artifact. The server never talks to Radius: the agent
  * publishes, then records the result here.
  */
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
@@ -84,15 +84,26 @@ export async function readReview(folder: string): Promise<Review | undefined> {
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
     throw error;
   }
-  const review: unknown = JSON.parse(text);
-  if (!Value.Check(REVIEW_SCHEMA, review)) throw new Error(`${path} is not a valid review.json`);
+  let review: unknown;
+  try {
+    review = JSON.parse(text);
+  } catch {
+    throw new Error(`${path} is not valid JSON`);
+  }
+  if (!Value.Check(REVIEW_SCHEMA, review)) {
+    const [first] = [...Value.Errors(REVIEW_SCHEMA, review)];
+    throw new Error(`${path} is not a valid review.json${first ? ` (${first.instancePath || "/"}: ${first.message})` : ""}`);
+  }
   return review;
 }
 
 /** review.json is the source of truth; .INFO only tells someone browsing the folder that the report is not online. */
 async function saveReview(folder: string, review: Review, now: Date): Promise<ReviewEntry> {
   const status = reviewStatus(review, now);
-  await writeFile(join(folder, "review.json"), JSON.stringify(review, null, 2) + "\n", "utf8");
+  // Written aside and renamed, so a reader never sees half a file.
+  const path = join(folder, "review.json");
+  await writeFile(`${path}.tmp`, JSON.stringify(review, null, 2) + "\n", "utf8");
+  await rename(`${path}.tmp`, path);
   const info = join(folder, ".INFO");
   if (status === "online") {
     await rm(info, { force: true });
@@ -103,16 +114,22 @@ async function saveReview(folder: string, review: Review, now: Date): Promise<Re
   return { folder, status, review };
 }
 
-export type SavedReport = Pick<Review, "name" | "topic" | "mode" | "queries" | "paper_count"> & { files: string[] };
+/** A review folder to write to, and the review already in it, if any. Opening writes nothing, so a bad name or manifest stops a report before its files. */
+export type OpenReview = { name: string; folder: string; earlier: Review | undefined };
+
+export async function openReview(baseDir: string, name: string): Promise<OpenReview> {
+  const folder = reviewFolder(baseDir, name);
+  return { name, folder, earlier: await readReview(folder) };
+}
+
+export type SavedReport = Pick<Review, "topic" | "mode" | "queries" | "paper_count" | "files">;
 
 /** Called after the report files are written. A new report makes the published one out of date, so the artifact goes back to pending. */
-export async function saveReport(baseDir: string, report: SavedReport, now = new Date()): Promise<ReviewEntry> {
-  const folder = reviewFolder(baseDir, report.name);
-  await mkdir(folder, { recursive: true });
-  const earlier = await readReview(folder);
+export async function saveReport({ name, folder, earlier }: OpenReview, report: SavedReport, now = new Date()): Promise<ReviewEntry> {
   const timestamp = now.toISOString();
   return saveReview(folder, {
     schema_version: 1,
+    name,
     ...report,
     created_at: earlier?.created_at ?? timestamp,
     updated_at: timestamp,

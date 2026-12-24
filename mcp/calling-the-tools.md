@@ -80,7 +80,8 @@ const found = await tools.mcp__cite__literature_search({ pubmed_query: pmids.map
 if (found.isError) throw new Error(found.content[0].text);
 const papers = pmids.map(pmid => found.structuredContent.papers.find(paper => paper.pmid === pmid));
 const report = await tools.mcp__cite__literature_report({
-  review_name: "nlrp3_inhibition_alzheimers_mouse_models", base_dir: "/absolute/path/to/project", papers, topic: "NLRP3 in Alzheimer's disease"
+  review_name: "nlrp3_inhibition_alzheimers_mouse_models", base_dir: "/absolute/path/to/project", papers,
+  topic: "NLRP3 in Alzheimer's disease", queries: ["(NLRP3[tiab] OR ...) AND (\"Alzheimer Disease\"[mh] OR alzheimer*[tiab])"]
 });
 text(report.isError ? report.content[0].text : report.structuredContent.review);
 ```
@@ -89,18 +90,35 @@ text(report.isError ? report.content[0].text : report.structuredContent.review);
 
 Only with the Radius tools. Publish the finished `literature_report.md` (your synthesis already written into it) and record the outcome, in one script so the text stays out of your context. A review that has an artifact id gets a new version; a failure is recorded, not retried.
 
+`read` returns at most 2000 lines or 50 KB a call and does not say when it cut a file, so the script reads on until there are no more lines. Publishing a cut-off report would record it as online.
+
 ```js
 const baseDir = "/absolute/path/to/project";
 const reviewName = "nlrp3_inhibition_alzheimers_mouse_models";
-const { structuredContent } = await tools.mcp__cite__literature_reviews({ base_dir: baseDir });
-const { folder, review } = structuredContent.reviews.find(entry => entry.review.name === reviewName);
-const content = await tools.read({ path: `${folder}/outputs/literature_report.md` });
+const listed = await tools.mcp__cite__literature_reviews({ base_dir: baseDir });
+if (listed.isError) throw new Error(listed.content[0].text);
+const entry = listed.structuredContent.reviews.find(({ review }) => review.name === reviewName);
+if (!entry) throw new Error(`No review named ${reviewName} in ${baseDir}`);
+const { folder, review } = entry;
+
+const path = `${folder}/outputs/literature_report.md`;
+const lines = [];
+for (;;) {
+  const part = await tools.read({ path, offset: lines.length + 1 }).catch(() => undefined);
+  if (part === undefined) break; // past the last line
+  lines.push(...part.split("\n"));
+}
+if (!lines.length) throw new Error(`Could not read ${path}`);
+const content = lines.join("\n");
 
 let record;
 try {
-  const published = review.artifact.id
+  const create = () => tools.mcp__radius__artifacts_create({ title: review.topic, visibility: "private", content_type: "text/markdown", content });
+  let published = review.artifact.id
     ? await tools.mcp__radius__artifacts_versions_publish({ slug: review.artifact.id, content_type: "text/markdown", content, note: "Updated review" })
-    : await tools.mcp__radius__artifacts_create({ title: review.topic, visibility: "private", content_type: "text/markdown", content });
+    : await create();
+  // An artifact that Radius no longer has starts again as a new one.
+  if (published.isError && /not_found/.test(published.content[0].text)) published = await create();
   if (published.isError) throw new Error(published.content[0].text);
   const { id, url, latest_version, expires_at } = published.structuredContent.artifact;
   record = { status: "online", artifact_id: id, artifact_url: url, version: latest_version, expires_at };

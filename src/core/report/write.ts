@@ -9,7 +9,7 @@ import {
 } from "../output-schemas.ts";
 import { resolveBaseDir, resolvePath } from "./paths.ts";
 import { buildReport } from "./report.ts";
-import { reviewFolder, saveReport } from "./review.ts";
+import { openReview, saveReport } from "./review.ts";
 import type { Experiment, ReportPaper } from "./types.ts";
 
 export const LITERATURE_REPORT_PARAMS = Type.Object({
@@ -88,35 +88,29 @@ export async function writeLiteratureReport(
   if (signal?.aborted) throw new Error("Request aborted");
   const { review_name: name, output_dir: legacyDir } = params;
   if ((name === undefined) === (legacyDir === undefined)) throw new Error("Give review_name (or, deprecated, output_dir), not both");
-  const baseDir = name === undefined ? undefined : resolveBaseDir(cwd, params.base_dir);
-  // reviewFolder checks the name before anything is written.
-  const outputDir = name !== undefined && baseDir !== undefined
-    ? join(reviewFolder(baseDir, name), "outputs")
-    : resolvePath(cwd, legacyDir!);
+  const review = name === undefined ? undefined : await openReview(resolveBaseDir(cwd, params.base_dir), name);
+  const outputDir = review ? join(review.folder, "outputs") : resolvePath(cwd, legacyDir!);
   await mkdir(outputDir, { recursive: true });
   const files: Record<string, string> = {};
-  for (const [name, content] of Object.entries(report.files)) {
+  for (const [file, content] of Object.entries(report.files)) {
     if (content === undefined) continue;
-    const path = join(outputDir, name);
+    const path = join(outputDir, file);
     await withFile(path, () => writeFile(path, content, { encoding: "utf8", signal }));
-    files[name] = path;
+    files[file] = path;
   }
-  const review = name !== undefined && baseDir !== undefined
-    ? await saveReport(baseDir, {
-      name,
-      topic: params.topic ?? name.replaceAll("_", " "),
-      mode: report.synthesis.mode,
-      queries: params.queries ?? [],
-      paper_count: papers.length,
-      files: Object.keys(files).map(file => join("outputs", file)),
-    })
-    : undefined;
+  const saved = review && await saveReport(review, {
+    topic: params.topic ?? review.name.replaceAll("_", " "),
+    mode: report.synthesis.mode,
+    queries: params.queries ?? [],
+    paper_count: papers.length,
+    files: Object.keys(files).map(file => `outputs/${file}`),
+  });
   return {
     output_dir: outputDir,
     files: files as LiteratureReportOutput["files"],
     rows: report.rows,
     synthesis: report.synthesis,
     ...(report.extraction ? { extraction: report.extraction } : {}),
-    ...(review ? { review } : {}),
+    ...(saved ? { review: saved } : {}),
   };
 }
