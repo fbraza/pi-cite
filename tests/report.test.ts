@@ -70,12 +70,12 @@ test("experiments are extracted per paper unless curated ones are given", () => 
   assert.equal(buildReport({ papers: [] }).files["experiment_extraction.csv"], undefined, "No papers, no files");
 });
 
-test("your synthesis goes under its own heading, between the generated summary and the table", () => {
+test("your review is the report, and the generated summary and table follow it as an appendix", () => {
   const markdown = (synthesis_markdown?: string) => buildReport({ papers: [paper], topic: "NLRP3", synthesis_markdown }).files["literature_report.md"]!;
-  const written = markdown("Studies agree that X [1].");
-  assert.match(written, /Literature summary for[\s\S]*## Synthesis\n\nStudies agree that X \[1\]\.\n\n## Paper Summary Table/);
-  assert.doesNotMatch(markdown(), /## Synthesis/);
-  assert.doesNotMatch(markdown("  \n "), /## Synthesis/);
+  const written = markdown("# My review\n\nStudies agree that X [1].");
+  assert.match(written, /^# My review\n\nStudies agree that X \[1\]\.\n\n---\n\n## Appendix: screened papers\n\nLiterature summary for[\s\S]*## Paper Summary Table/);
+  assert.doesNotMatch(written, /# Literature Report/);
+  for (const none of [markdown(), markdown("  \n ")]) assert.match(none, /^# Literature Report\n\nLiterature summary for[\s\S]*## Paper Summary Table/);
   assert.equal(JSON.parse(buildReport({ papers: [paper], synthesis_markdown: "Text." }).files["analysis_object.json"]).synthesis_markdown, "Text.");
 });
 

@@ -1,4 +1,35 @@
-# Literature Report
+# NLRP3 inhibition in Alzheimer's disease: what the first search shows
+
+**Scope.** Whether inhibiting or deleting NLRP3 protects in Alzheimer's disease models. One PubMed query (inhibitor, knockout or deficiency terms with NLRP3 and Alzheimer's), 8 papers, all read at abstract level only. No full text was requested.
+
+**Bottom line.**
+1. The only primary study in the set shows protection by genetic deletion: *Nlrp3*-/- or *Casp1*-/- mice carrying familial Alzheimer's mutations were largely spared loss of spatial memory, with less brain caspase-1 and IL-1β activation, and active caspase-1 was raised in human mild cognitive impairment and Alzheimer's brains [4].
+2. No abstract reports a drug in an Alzheimer's model. The claim that inhibitors help is inferred from the knockouts, and from MCC950 working in other disease models [2].
+3. The reviews agree that NLRP3 drives neuroinflammation through amyloid-β, tau and microglia [3, 6, 8], and that no NLRP3 inhibitor is approved, MCC950's off-target effects being the stated obstacle [1, 3].
+
+**Evidence grading.** All papers are abstract-level. One is a primary animal and human-tissue study [4], one a primary pharmacology paper on MCC950 in other disease models [2], and six are reviews or background [1, 3, 5, 6, 7, 8].
+
+## Evidence for NLRP3 in Alzheimer's disease
+
+*Short answer:* causal in mice by knockout [4], associative in human brain [4], and a consistent story across reviews [3, 6, 8].
+
+## Evidence for inhibitors
+
+*Short answer:* MCC950 is potent, selective for NLRP3 (not AIM2, NLRC4 or NLRP1), active in vivo, and effective in multiple sclerosis and CAPS models [2]. Newer scaffolds and pyrin-domain binders are discussed [1, 3, 5], without Alzheimer's data in these abstracts.
+
+## Gaps
+
+1. No inhibitor study in an Alzheimer's model was returned. The query returned mostly reviews.
+2. Klotho is described as anti-inflammatory in ageing and Alzheimer's [7], but the abstract shows no NLRP3 mechanism, so it is background here.
+
+## Search log
+
+- One query: `(NLRP3[tiab] OR "NLR Family, Pyrin Domain-Containing 3 Protein"[mh]) AND ("Alzheimer Disease"[mh] OR alzheimer*[tiab]) AND (inhibitor*[tiab] OR knockout*[tiab] OR deficien*[tiab])`, 8 papers returned. Zotero: none of the 8 is in the library.
+- Not covered: inhibitors searched by name (MCC950 and newer compounds) together with APP/PS1 and 5xFAD models; the next search.
+
+---
+
+## Appendix: screened papers
 
 Literature summary for **NLRP3 inhibition in Alzheimer's disease, mouse models**.
 
@@ -13,16 +44,6 @@ Top prioritised papers:
 3. NLRP3 inflammasome signalling in Alzheimer's disease.
 4. NLRP3 is activated in Alzheimer's disease and contributes to pathology in APP/PS1 mice.
 5. Recent advances in the mechanisms of NLRP3 inflammasome activation and its inhibitors.
-
-## Synthesis
-
-This set is thin on primary evidence for its question. Only one paper reports an animal experiment in Alzheimer's disease: Heneka et al. found active caspase-1 raised in human mild cognitive impairment and Alzheimer's brains, and *Nlrp3*-/- or *Casp1*-/- mice carrying familial Alzheimer's mutations were largely protected from loss of spatial memory, with reduced brain caspase-1 and IL-1β activation [4]. The other seven papers are reviews or background, and none of the abstracts reports data on an inhibitor in an Alzheimer's model.
-
-**Where the papers agree.** The reviews converge on NLRP3 as a driver of neuroinflammation in Alzheimer's disease, linked to amyloid-β and tau and to microglial activation [3, 6, 8], and place it among several neurodegenerative diseases [5, 6]. MCC950 is the reference inhibitor: potent and selective for NLRP3 over AIM2, NLRC4 and NLRP1, active in vivo, and effective in models of multiple sclerosis and CAPS [2]. Its off-target effects and the absence of any approved NLRP3 inhibitor are the stated reason to improve the scaffold or target other sites [1, 3].
-
-**Where evidence is missing.** The link between NLRP3 inhibition and cognitive benefit in Alzheimer's models is carried by the genetic knockouts [4], not by drug studies, so it is inferred. Klotho is described as anti-inflammatory in ageing and Alzheimer's [7], but the abstract does not show an NLRP3 mechanism.
-
-**Next search.** The query asked for inhibitors or knockouts in the title or abstract, but returned mostly reviews. Searching for the inhibitors by name (MCC950, OLT1177, MCC950 analogues) together with the APP/PS1 and 5xFAD models would be the next step to test the drug claim directly.
 
 ## Paper Summary Table
 

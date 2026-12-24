@@ -50,14 +50,22 @@ Call `europe_pmc_fulltext` for the 5 most important papers, never more than 10, 
 
 ## 6. Synthesise and report
 
-The review itself is yours to write. The tool only counts papers and builds the table, so a report without your synthesis is a table and nothing more.
+The review is yours to write: the tool only counts papers and builds a table. Write it for the user's question, from the abstracts or excerpts you read, as one Markdown document. The ones that served well had:
 
-1. Write the synthesis first, from the abstracts or excerpts you read, as Markdown with numbered citations such as `[1, 2]` that match the table's `#` column (the papers' order in the call). Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own. Write it as prose organised by theme, not a list of papers.
-2. Call `literature_report` with the `review_name`, the screened papers in citation order, the `topic`, the `queries` you ran, and your text as `synthesis_markdown`. It writes `literature_report.md` (the generated summary, your Synthesis, then the table), `paper_summary_table.csv` and `analysis_object.json` to `outputs/`, and a `review.json` beside it. If the user asked for full text, set `full_text_requested: true`.
-3. To change the synthesis later, call `literature_report` again with the new text: editing `literature_report.md` by hand is lost the next time it is written.
+- A title, the **scope** (what was asked and what was left out), and a **bottom line** that answers the question in a few numbered points, each with its citations.
+- **Evidence grading**: what you read in full and what only as an abstract, and what causal, associative, descriptive and review mean in your tables.
+- A section per sub-question or theme, each opening with a short answer, then a table of the papers it rests on (PMID, first author, year, journal, species or model, read status, the finding and its direction).
+- Where the user gave their own data or hypothesis, a separate section that maps the literature onto it and says it is inference, not validation.
+- **Gaps**, **residual risks** and a short **search log** (queries, what was not covered, which papers are in Zotero).
+
+Number the citations `[1, 2]` to match the order of the papers in your call, which is the table's `#` column. Say where studies agree, where they contradict each other, and what remains untested. When useful, add hypotheses, separating the authors' from your own.
+
+1. Write the review first.
+2. Call `literature_report` with the `review_name`, the screened papers in citation order, the `topic`, the `queries` you ran, and your review as `synthesis_markdown`. It writes `literature_report.md` (your review, then the generated summary and per-paper table as an appendix), `paper_summary_table.csv` and `analysis_object.json` to `outputs/`, and a `review.json` beside it. If the user asked for full text, set `full_text_requested: true`.
+3. To change the review later, call `literature_report` again with the new text: editing `literature_report.md` by hand is lost the next time it is written.
 4. Publish the report if Radius is available (section 7), then tell the user which folder and files you wrote.
 
-The table gives each paper's study type, evidence rating, experiment type, model system, assay or endpoint, and finding. They come from publication types and keywords in the abstract, so check them against what you read; pass corrected `experiments` to replace the experiment details.
+The appendix table gives each paper's study type, evidence rating, experiment type, model system, assay or endpoint, and finding. They come from publication types and keywords in the abstract, so check them against what you read; pass corrected `experiments` to replace the experiment details.
 
 ## 7. Publish, only when Radius is available
 
