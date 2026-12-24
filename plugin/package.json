@@ -1,7 +1,31 @@
 {
-	"name": "fbraza-pi-cite",
+	"name": "@fbraza/pi-cite-roam",
 	"version": "0.1.0",
+	"description": "Pi Roam plugin for pi-cite: a Literature pane with the saved reviews and their papers.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/fbraza/pi-cite.git",
+		"directory": "plugin"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"pi-roam",
+		"pi-roam-plugin",
+		"pi-cite",
+		"literature"
+	],
 	"type": "module",
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"plugin.json",
+		"README.md",
+		"CHANGELOG.md"
+	],
 	"engines": {
 		"node": ">=26.15.1"
 	},
