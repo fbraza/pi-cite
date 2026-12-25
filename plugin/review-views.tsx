@@ -4,12 +4,14 @@ import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { messages } from "./messages.ts";
 import styles from "./pane.module.css";
 import type { Paper, Review, ReviewStatus } from "./reviews.ts";
 
 /**
- * A review: its topic and its size and date; pressing it opens its papers. Its Artifact button opens the report: on
+ * A review: its topic, its size and date, and where it lives below the conversation's folder (`where`, left out when it
+ * is the folder's own literature_review); pressing it opens its papers. Its Artifact button opens the report: on
  * Radius when it is online, else the local file (rendered Markdown, in the File pane). A failed or expired upload says so.
  */
 export function ReviewRow({
@@ -18,12 +20,14 @@ export function ReviewRow({
 	folder,
 	machine,
 	onOpen,
+	where = "",
 }: {
 	readonly review: Review;
 	readonly status: ReviewStatus;
 	readonly folder: string;
 	readonly machine: Location["machine"];
 	readonly onOpen: () => void;
+	readonly where?: string;
 }) {
 	const { t } = useMessages(messages);
 	const side = useSessionSide();
@@ -36,6 +40,11 @@ export function ReviewRow({
 				<span className={styles.meta}>
 					<span>{t("papers", review.paperCount)}</span>
 					{Number.isNaN(updated.getTime()) ? null : <span>{updated.toLocaleDateString()}</span>}
+					{where === "" ? null : (
+						<span className={styles.where} title={folder}>
+							{where}
+						</span>
+					)}
 					{status === "failed" ? (
 						<span className={`${styles.tag} ${styles.negative}`}>{t("statusFailed")}</span>
 					) : null}
@@ -101,5 +110,59 @@ export function PaperCard({ paper }: { readonly paper: Paper }) {
 				))}
 			</div>
 		</article>
+	);
+}
+
+/**
+ * A review's papers as cards: those read so far (`papers`, of `total`). The next page is asked for (`onMore`) as the
+ * list's end scrolls into view, or at its button; `busy` while it is read, `error` when that read failed.
+ */
+export function PaperList({
+	papers,
+	total,
+	busy,
+	error,
+	onMore,
+}: {
+	readonly papers: readonly Paper[];
+	readonly total: number;
+	readonly busy: boolean;
+	readonly error?: string;
+	readonly onMore: () => void;
+}) {
+	const { t } = useMessages(messages);
+	const end = useRef<HTMLDivElement>(null);
+	const more = papers.length < total;
+	const ask = useEffectEvent(onMore);
+	// Watched anew after each page: an end still in view after one joins brings the next (an observer only tells
+	// changes), until the cards fill the pane. Not while a read failed: its button tries again.
+	useEffect(() => {
+		const marker = end.current;
+		if (!more || busy || error !== undefined || marker === null || typeof IntersectionObserver === "undefined")
+			return;
+		const watch = new IntersectionObserver(
+			(seen) => (seen.some((entry) => entry.isIntersecting) ? ask() : undefined),
+			{
+				rootMargin: "300px 0px",
+			},
+		);
+		watch.observe(marker);
+		return () => watch.disconnect();
+	}, [more, busy, error]);
+	return (
+		<>
+			{papers.map((paper, index) => (
+				<PaperCard key={`${paper.pmid ?? ""}#${index}`} paper={paper} />
+			))}
+			<div className={styles.listEnd} ref={end}>
+				<span>{t("shown", papers.length, total)}</span>
+				{more ? (
+					<button className={styles.more} disabled={busy} onClick={onMore} type="button">
+						{busy ? t("loading") : error === undefined ? t("more") : t("retry")}
+					</button>
+				) : null}
+			</div>
+			{error === undefined ? null : <span className={styles.errorLine}>{error}</span>}
+		</>
 	);
 }

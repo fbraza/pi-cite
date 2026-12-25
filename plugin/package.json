@@ -1,6 +1,6 @@
 {
 	"name": "@fbraza/pi-cite-roam",
-	"version": "1.0.0",
+	"version": "1.2.0",
 	"description": "Pi Roam plugin for pi-cite: a Literature pane with the saved reviews and their papers.",
 	"license": "MIT",
 	"repository": {
@@ -18,6 +18,9 @@
 		"literature"
 	],
 	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
 	"files": [
 		"*.ts",
 		"*.tsx",

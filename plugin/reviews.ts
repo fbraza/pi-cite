@@ -84,26 +84,36 @@ export function reviewStatus(review: Review, now: Date): ReviewStatus {
 	return status === "online" && expiresAt !== undefined && Date.parse(expiresAt) <= now.getTime() ? "expired" : status;
 }
 
-/** The papers of a search_results.json (`{ papers }`) or a bare array of papers; `undefined` when it is neither. */
-export function parsePapers(source: string): Paper[] | undefined {
-	const json = parseJson(source);
+/** A paper record's card fields; `undefined` for one with no title. Hand-edited records are read loosely: a numeric
+ * PMID or year, authors as one "; "-separated string. */
+export function paperOf(item: unknown): Paper | undefined {
+	if (!isRecord(item)) return undefined;
+	const title = text(item.title);
+	if (title === undefined) return undefined;
+	const pmid = typeof item.pmid === "number" ? String(item.pmid) : text(item.pmid);
+	const year = typeof item.year === "number" ? item.year : Number.parseInt(text(item.year) ?? "", 10);
+	const authors = typeof item.authors === "string" ? item.authors.split(/;\s*/).filter(Boolean) : texts(item.authors);
+	return {
+		pmid,
+		title,
+		authors,
+		journal: text(item.journal),
+		year: Number.isFinite(year) ? year : undefined,
+		inZotero: typeof item.in_zotero === "boolean" ? item.in_zotero : undefined,
+		inPmc: text(item.pmcid) !== undefined,
+		types: texts(item.publication_types),
+	};
+}
+
+/** The papers of a parsed search_results.json or analysis_object.json (`{ papers }`) or a bare array of papers;
+ * `undefined` when it is neither. */
+export function papersOf(json: unknown): Paper[] | undefined {
 	const list = Array.isArray(json) ? json : isRecord(json) ? json.papers : undefined;
 	if (!Array.isArray(list)) return undefined;
-	const papers: Paper[] = [];
-	for (const item of list) {
-		if (!isRecord(item)) continue;
-		const title = text(item.title);
-		if (title === undefined) continue;
-		papers.push({
-			pmid: text(item.pmid),
-			title,
-			authors: texts(item.authors),
-			journal: text(item.journal),
-			year: typeof item.year === "number" ? item.year : undefined,
-			inZotero: typeof item.in_zotero === "boolean" ? item.in_zotero : undefined,
-			inPmc: text(item.pmcid) !== undefined,
-			types: texts(item.publication_types),
-		});
-	}
-	return papers;
+	return list.flatMap((item) => paperOf(item) ?? []);
+}
+
+/** The papers of a search_results.json's text (see `papersOf`). */
+export function parsePapers(source: string): Paper[] | undefined {
+	return papersOf(parseJson(source));
 }

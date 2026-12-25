@@ -63,6 +63,15 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+/* Where a review lives below the conversation's folder: a path, cut at the end when long. */
+.where {
+	min-inline-size: 0;
+	overflow: hidden;
+	font: var(--semantic-typography-code-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .back {
 	align-self: flex-start;
 	padding: var(--semantic-dimension-space-padding-xx-small) 0;
@@ -81,6 +90,52 @@
 	margin: 0;
 	padding-block-end: var(--semantic-dimension-space-padding-small);
 	font-weight: 600;
+}
+
+/* The head of the list of reviews: how many, and Refresh. */
+.listHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-end: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.errorLine {
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.more:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+/* The end of a list of papers: how many show, and a button for the next ones (they also join on scrolling). */
+.listEnd {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.more {
+	padding: 0 var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
+
+.more:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 
 /* A paper: its lines under a hairline. */

@@ -1,8 +1,8 @@
 # Literature (pi-cite)
 
-A Literature pane for pi-cite: the literature reviews saved in a session's folder with whether their report is online as a Radius artifact, and the papers of a review as cards.
+A Literature pane for pi-cite: the literature reviews saved in or below a session's folder (every `literature_review/<name>/review.json` it finds) with whether their report is online as a Radius artifact, and the papers of a review as cards.
 
-It only reads files, through the machine's files as the Files pane does. It needs the cite MCP server (4.0.0 or later) to write them.
+It only reads files. The plugin's server facet does the reading on the machine (one listing to find the reviews, a review's papers read once and paged to the page 25 at a time), as far as the person reaches (`pi.files`' rule: Use anywhere, Read in the place's folders). It needs the cite MCP server (4.0.0 or later) to write them.
 
 ## Install
 

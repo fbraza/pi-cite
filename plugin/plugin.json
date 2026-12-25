@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "fbraza.pi-cite",
-	"version": "1.0.0",
+	"version": "1.2.0",
 	"title": "Literature (pi-cite)",
-	"description": "A Literature pane for pi-cite: the literature reviews saved in a session's folder with whether their report is online as a Radius artifact, and the papers of a review as cards."
+	"description": "A Literature pane for pi-cite: the literature reviews saved in or below a session's folder with whether their report is online as a Radius artifact, and the papers of a review as cards."
 }

@@ -9,7 +9,7 @@ import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/test
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { type SessionSide, SessionSideProvider } from "@earendil-works/pi-roam/v1/web/transcript";
 import type { ReactNode } from "react";
-import { PaperCard, ReviewRow } from "../review-views.tsx";
+import { PaperCard, PaperList, ReviewRow } from "../review-views.tsx";
 import type { Paper, Review } from "../reviews.ts";
 import literatureWeb from "../web.tsx";
 
@@ -130,4 +130,41 @@ it("marks a failed upload and presses through to the papers", async () => {
 	await page.user.click(await page.screen.findByText("NLRP3 in Alzheimer's disease"));
 	assert.equal(pressed, 1);
 	assert.equal(page.screen.queryByRole("button", { name: "Artifact" }), null, "no area to open the report in");
+});
+
+it("says where a review lives below the conversation's folder", async () => {
+	page.render(
+		<ReviewRow
+			folder="/p/results/literature_review/x"
+			machine={MACHINE}
+			onOpen={() => {}}
+			review={review({ status: "pending" })}
+			status="pending"
+			where="results"
+		/>,
+	);
+	const where = await page.screen.findByText("results");
+	assert.equal(where.getAttribute("title"), "/p/results/literature_review/x");
+});
+
+it("shows the papers read so far, asks for the next page at its button, and offers a retry after a failure", async () => {
+	const many: Paper[] = Array.from({ length: 25 }, (_, at) => ({
+		...paper,
+		pmid: String(at + 1),
+		title: `Paper ${at + 1}`,
+	}));
+	let asked = 0;
+	page.render(<PaperList busy={false} onMore={() => asked++} papers={many} total={60} />);
+	await page.screen.findByText("25 of 60 papers");
+	await page.user.click(await page.screen.findByRole("button", { name: "Show more" }));
+	assert.equal(asked, 1);
+	page.render(<PaperList busy={true} onMore={() => asked++} papers={many} total={60} />);
+	assert.equal((await page.screen.findByRole("button", { name: "Loading…" })).hasAttribute("disabled"), true);
+	page.render(<PaperList busy={false} error="HTTP 503" onMore={() => asked++} papers={many} total={60} />);
+	await page.screen.findByText("HTTP 503");
+	await page.user.click(await page.screen.findByRole("button", { name: "Try again" }));
+	assert.equal(asked, 2);
+	page.render(<PaperList busy={false} onMore={() => asked++} papers={many} total={25} />);
+	await page.screen.findByText("25 of 25 papers");
+	assert.equal(page.screen.queryByRole("button", { name: /Show|Try/ }), null);
 });
