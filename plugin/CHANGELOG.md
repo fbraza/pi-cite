@@ -1,3 +1,9 @@
+## [1.0.0]
+
+### Changed
+
+- The first stable release: the Literature pane as in 0.1.0, now with a stable version. Nothing else changed.
+
 ## [0.1.0]
 
 ### Added
