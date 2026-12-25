@@ -23,6 +23,7 @@ npm install --ignore-scripts
 npm run format
 npm run check
 npm test
+npm run test:page   # component tests in Chrome or Chromium; CHROMIUM_BIN names one it doesn't find by itself
 ```
 
 From this folder, install it into a Pi with `pi-roam plugin install <this folder>`; **Apply** loads an edit.
