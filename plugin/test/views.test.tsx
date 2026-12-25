@@ -1,34 +1,20 @@
-// The pane's views on page stand-ins (`/v1/testing/page`): a paper card's tags and its PubMed link, and a review row's
-// Artifact button: a link to Radius when the report is online, else it opens the local report in the File pane.
+// The pane's views in a page of a real browser (`componentPage`): a paper card's tags and its PubMed link, a review
+// row's Artifact button (a link to Radius when the report is online, else it opens the local report in the File pane)
+// and the paper list's paging. Needs Chrome or Chromium (`CHROMIUM_BIN` names one it doesn't find by itself).
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, it } from "node:test";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { it } from "node:test";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
-import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
+import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { type SessionSide, SessionSideProvider } from "@earendil-works/pi-roam/v1/web/transcript";
 import type { ReactNode } from "react";
 import { PaperCard, PaperList, ReviewRow } from "../review-views.tsx";
 import type { Paper, Review } from "../reviews.ts";
-import literatureWeb from "../web.tsx";
 
-const pi = ids.workspace("pi");
 const MACHINE = "machine-1" as MachineId;
 
-let page: PageStandIns;
-beforeEach(async () => {
-	page = await pageStandIns(
-		{
-			tree: { workspace: pi, kind: ids.kind("pi.things.pi"), name: "Root" },
-			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "fbraza.pi-cite", facet: literatureWeb }],
-			address: `/w/${pi}`,
-		},
-		context,
-	);
-});
-afterEach(() => page.close(context));
+/** A page of a real browser on a real Pi, with this plugin's page code loaded. */
+const open = () => componentPage({ as: "participant" });
 
 const paper: Paper = {
 	pmid: "23254930",
@@ -41,6 +27,7 @@ const paper: Paper = {
 };
 
 it("links the PMID to PubMed and tags a paper that is in Zotero", async () => {
+	const page = await open();
 	page.render(<PaperCard paper={{ ...paper, inZotero: true }} />);
 	const link = await page.screen.findByRole("link", { name: "PMID 23254930" });
 	assert.equal(link.getAttribute("href"), "https://pubmed.ncbi.nlm.nih.gov/23254930/");
@@ -50,11 +37,13 @@ it("links the PMID to PubMed and tags a paper that is in Zotero", async () => {
 });
 
 it("tags a paper that is not in Zotero", async () => {
+	const page = await open();
 	page.render(<PaperCard paper={{ ...paper, inZotero: false }} />);
 	await page.screen.findByText("✗ Zotero");
 });
 
 it("shows no Zotero tag when Zotero was not checked", async () => {
+	const page = await open();
 	page.render(<PaperCard paper={paper} />);
 	await page.screen.findByText("In PMC");
 	assert.equal(page.screen.queryByText(/Zotero/), null);
@@ -74,6 +63,7 @@ function inSide(node: ReactNode, side: SessionSide) {
 }
 
 it("opens an online report on Radius", async () => {
+	const page = await open();
 	const opened: unknown[] = [];
 	const side: SessionSide = { area: "a", open: (...args: unknown[]) => void opened.push(args) } as SessionSide;
 	const online = review({ status: "online", url: "https://radius.example/artifact/a1", version: 2 });
@@ -95,6 +85,7 @@ it("opens an online report on Radius", async () => {
 });
 
 it("opens the local report in the File pane when the report is not online", async () => {
+	const page = await open();
 	const opened: unknown[][] = [];
 	const side: SessionSide = { area: "a", open: (...args: unknown[]) => void opened.push(args) } as SessionSide;
 	page.render(
@@ -116,6 +107,7 @@ it("opens the local report in the File pane when the report is not online", asyn
 });
 
 it("marks a failed upload and presses through to the papers", async () => {
+	const page = await open();
 	let pressed = 0;
 	page.render(
 		<ReviewRow
@@ -133,6 +125,7 @@ it("marks a failed upload and presses through to the papers", async () => {
 });
 
 it("says where a review lives below the conversation's folder", async () => {
+	const page = await open();
 	page.render(
 		<ReviewRow
 			folder="/p/results/literature_review/x"
@@ -148,6 +141,7 @@ it("says where a review lives below the conversation's folder", async () => {
 });
 
 it("shows the papers read so far, asks for the next page at its button, and offers a retry after a failure", async () => {
+	const page = await open();
 	const many: Paper[] = Array.from({ length: 25 }, (_, at) => ({
 		...paper,
 		pmid: String(at + 1),
@@ -156,14 +150,17 @@ it("shows the papers read so far, asks for the next page at its button, and offe
 	let asked = 0;
 	page.render(<PaperList busy={false} onMore={() => asked++} papers={many} total={60} />);
 	await page.screen.findByText("25 of 60 papers");
+	// A real browser also asks by itself when the end of the list comes into view: the press asks at least once more.
+	const before = asked;
 	await page.user.click(await page.screen.findByRole("button", { name: "Show more" }));
-	assert.equal(asked, 1);
+	assert.ok(asked > before, "the button asks for the next page");
 	page.render(<PaperList busy={true} onMore={() => asked++} papers={many} total={60} />);
 	assert.equal((await page.screen.findByRole("button", { name: "Loading…" })).hasAttribute("disabled"), true);
 	page.render(<PaperList busy={false} error="HTTP 503" onMore={() => asked++} papers={many} total={60} />);
 	await page.screen.findByText("HTTP 503");
+	const beforeRetry = asked;
 	await page.user.click(await page.screen.findByRole("button", { name: "Try again" }));
-	assert.equal(asked, 2);
+	assert.ok(asked > beforeRetry, "the retry asks again");
 	page.render(<PaperList busy={false} onMore={() => asked++} papers={many} total={25} />);
 	await page.screen.findByText("25 of 25 papers");
 	assert.equal(page.screen.queryByRole("button", { name: /Show|Try/ }), null);
