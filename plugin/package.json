@@ -1,6 +1,6 @@
 {
 	"name": "@fbraza/pi-cite-roam",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"description": "A Literature pane for pi-cite: the literature reviews saved in or below a session's folder with whether their report is online as a Radius artifact, and the papers of a review as cards.",
 	"license": "MIT",
 	"repository": {
@@ -46,6 +46,6 @@
 		"format": "biome check --write .",
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
+		"test:page": "node --disable-warning=ExperimentalWarning test/run-page.ts"
 	}
 }

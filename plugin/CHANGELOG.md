@@ -1,3 +1,10 @@
+## [1.2.1]
+
+### Changed
+
+- Built and tested against Pi Roam 1.12 (peer `^1.12.0`). The page tests run as component tests in a real Chromium (`componentPage`), from a copy of the plugin's files, to work around [earendil-works/pi#13690](https://github.com/earendil-works/pi/issues/13690).
+- `package.json`'s description is the manifest's.
+
 ## [1.2.0]
 
 ### Changed
