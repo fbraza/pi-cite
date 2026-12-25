@@ -1,19 +1,23 @@
-# Publishes both packages to npm when a version tag such as v3.0.0 is pushed.
-# npm trusts this workflow (trusted publishing), so there is no token to store.
+# Publishes to npm when a release tag is pushed:
+# - v4.1.0-style tags: the two pi-cite packages (@fbraza/pi-cite and @fbraza/pi-cite-mcp, in mcp/);
+# - plugin-v0.1.0-style tags: the Pi Roam plugin (@fbraza/pi-cite-roam, in plugin/).
+# npm trusts this workflow (trusted publishing, every package naming publish.yml), so there is no token to store.
 name: Publish
 
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "plugin-v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
   id-token: write # npm checks this workflow's identity with it
 
-concurrency: publish
-
 jobs:
-  publish:
+  packages:
+    if: startsWith(github.ref_name, 'v')
+    concurrency: publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -45,3 +49,42 @@ jobs:
               (cd "$folder" && npm publish)
             fi
           done
+
+  plugin:
+    if: startsWith(github.ref_name, 'plugin-v')
+    concurrency: publish-plugin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          check-latest: true # pi-roam asks for the newest Node 26 (26.15.1), newer than the runner's cached one
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Check that the package, the manifest and the tag have one version
+        run: |
+          package=$(node -p "require('./package.json').version")
+          manifest=$(node -p "require('./plugin.json').version")
+          test "plugin-v$package" = "$GITHUB_REF_NAME" || { echo "::error::package.json is $package, the tag is $GITHUB_REF_NAME"; exit 1; }
+          test "$package" = "$manifest" || { echo "::error::plugin.json is $manifest, package.json is $package"; exit 1; }
+          grep -q "^## \\[$package\\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no ## [$package] heading"; exit 1; }
+
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:page
+
+      # A version already on npm is skipped, so a run that failed halfway can be run again.
+      - name: Publish
+        run: |
+          package=$(node -p "const p = require('./package.json'); p.name + '@' + p.version")
+          if npm view "$package" version >/dev/null 2>&1; then
+            echo "$package is already published"
+          else
+            npm publish
+          fi
