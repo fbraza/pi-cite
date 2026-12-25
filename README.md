@@ -2,6 +2,16 @@
 
 Literature research for Pi: PubMed and Zotero search, open-access full text from Europe PMC, and structured reports, with a skill that guides the agent from question to cited review.
 
+## Packages
+
+One repository, one npm package for each program that installs it:
+
+| Package | Installed by |
+| --- | --- |
+| `@fbraza/pi-cite` | Pi (`pi install npm:@fbraza/pi-cite`) |
+| `@fbraza/pi-cite-mcp` | the MCP server people add in Pi Roam (`npm install -g @fbraza/pi-cite-mcp`) |
+| `@fbraza/pi-cite-roam` | Pi Roam (`pi-roam plugin install npm:@fbraza/pi-cite-roam`): the Literature pane, see its [README](plugin/README.md) |
+
 ## Install
 
 Requires Node.js **22.19.0 or later**.
@@ -58,6 +68,6 @@ npm run typecheck
 npm run build:mcp
 ```
 
-To release, set the same version in `package.json` and `mcp/package.json`, update the changelog, and push a tag such as `v3.0.0`. GitHub Actions publishes both packages.
+To release, set the same version in `package.json` and `mcp/package.json`, update the changelog, and push a tag such as `v3.0.0`. GitHub Actions (`.github/workflows/publish.yml`) publishes both packages. The Pi Roam plugin is released on its own, by `plugin-v0.1.0`-style tags through the same workflow (see its [README](plugin/README.md)).
 
 See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes.
